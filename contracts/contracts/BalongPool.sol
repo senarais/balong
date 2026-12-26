@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.39;
+
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
+import {AggregatorV3Interface} from "./interfaces/AggregatorV3Interface.sol";
+
+/// @title BalongPool
+/// @notice One pool that holds USDC and many tokenized stocks. Swaps run at the price feed's
+/// price (USD per whole stock) with a flat 0.3% fee, which is always taken in USDC and stays in
+/// the pool.
+/// @dev Feature 1 of the plan (swap USDC with tokenized stocks). Liquidity is added by the owner
+/// for now; adding and removing liquidity by anyone comes with a later feature. All balances use
+/// internal accounting (`reserveOf`), never `balanceOf`, so tokens sent straight to the contract
+/// cannot move prices or be swapped out.
+contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
+    using SafeERC20 for IERC20;
+
+    uint256 public constant FEE_BPS = 30; // 0.3%
+    uint256 public constant BPS = 10_000;
+    uint256 public constant MAX_PRICE_AGE_LIMIT = 7 days;
+
+    struct Stock {
+        AggregatorV3Interface feed;
+        uint8 tokenDecimals;
+        uint8 feedDecimals;
+        uint32 maxPriceAge;
+        bool listed;
+    }
+
+    IERC20 public immutable usdc;
+    uint8 public immutable usdcDecimals;
+
+    mapping(address token => Stock) public stocks;
+    address[] private _stockList;
+    mapping(address token => uint256) public reserveOf;
+    uint256 public totalFeesUsdc;
+
+    event StockListed(address indexed token, address indexed feed, uint32 maxPriceAge);
+    event StockUnlisted(address indexed token);
+    event ReserveFunded(address indexed token, address indexed from, uint256 amount);
+    event Swap(
+        address indexed sender,
+        address indexed recipient,
+        address indexed stock,
+        bool usdcToStock,
+        uint256 amountIn,
+        uint256 amountOut,
+        uint256 feeUsdc,
+        uint256 price
+    );
+
+    error ZeroAddress();
+    error ZeroAmount();
+    error AlreadyListed(address token);
+    error NotListed(address token);
+    error BadPriceAge();
+    error InvalidPrice();
+    error StalePrice(uint256 updatedAt);
+    error Expired();
+    error Slippage(uint256 amountOut, uint256 minAmountOut);
+    error NotEnoughLiquidity(address token, uint256 needed, uint256 available);
+
+    constructor(address usdc_, address owner_) Ownable(owner_) {
+        if (usdc_ == address(0)) revert ZeroAddress();
+        usdc = IERC20(usdc_);
+        usdcDecimals = IERC20Metadata(usdc_).decimals();
+    }
+
+    // ----- Owner: assets -----
+
+    /// @notice Lists an official tokenized stock with its price feed. One stock can be listed
+    /// several times, once per issuer token, all on the same feed.
+    function listStock(address token, address feed, uint32 maxPriceAge) external onlyOwner {
+        if (token == address(0) || feed == address(0)) revert ZeroAddress();
+        if (token == address(usdc)) revert AlreadyListed(token);
+        if (stocks[token].listed) revert AlreadyListed(token);
+        if (maxPriceAge == 0 || maxPriceAge > MAX_PRICE_AGE_LIMIT) revert BadPriceAge();
+        stocks[token] = Stock({
+            feed: AggregatorV3Interface(feed),
+            tokenDecimals: IERC20Metadata(token).decimals(),
+            feedDecimals: AggregatorV3Interface(feed).decimals(),
+            maxPriceAge: maxPriceAge,
+            listed: true
+        });
+        _stockList.push(token);
+        emit StockListed(token, feed, maxPriceAge);
+    }
+
+    /// @notice Stops swaps for a token. Its reserve stays in the pool.
+    function unlistStock(address token) external onlyOwner {
+        if (!stocks[token].listed) revert NotListed(token);
+        stocks[token].listed = false;
+        emit StockUnlisted(token);
+    }
+
+    function listedStocks() external view returns (address[] memory) {
+        return _stockList;
+    }
+
+    /// @notice Adds USDC or a listed stock to the pool's reserve (owner only until the
+    /// liquidity feature lands).
+    function fundReserve(address token, uint256 amount) external onlyOwner nonReentrant {
+        if (token != address(usdc) && !stocks[token].listed) revert NotListed(token);
+        uint256 received = _pull(IERC20(token), amount);
+        reserveOf[token] += received;
+        emit ReserveFunded(token, msg.sender, received);
+    }
+
+    function pause() external onlyOwner {
+        _pause();
+    }
+
+    function unpause() external onlyOwner {
+        _unpause();
+    }
+
+    // ----- Prices and quotes -----
+
+    /// @notice The feed's current price for a listed stock, after the staleness check.
+    function priceOf(address token) public view returns (uint256 price, uint8 feedDecimals) {
+        Stock memory s = _listed(token);
+        (, int256 answer,, uint256 updatedAt,) = s.feed.latestRoundData();
+        if (answer <= 0) revert InvalidPrice();
+        if (updatedAt == 0 || updatedAt > block.timestamp) revert StalePrice(updatedAt);
+        if (block.timestamp - updatedAt > s.maxPriceAge) revert StalePrice(updatedAt);
+        return (uint256(answer), s.feedDecimals);
+    }
+
+    /// @notice How many stock tokens `usdcIn` buys right now, and the fee taken.
+    function quoteUsdcToStock(address token, uint256 usdcIn)
+        public
+        view
+        returns (uint256 stockOut, uint256 feeUsdc, uint256 price)
+    {
+        Stock memory s = _listed(token);
+        (price,) = priceOf(token);
+        feeUsdc = Math.mulDiv(usdcIn, FEE_BPS, BPS, Math.Rounding.Ceil);
+        uint256 net = usdcIn - feeUsdc;
+        // stockOut = net / 10^usdcDec / (price / 10^feedDec) * 10^tokenDec, rounded down.
+        stockOut = Math.mulDiv(net, 10 ** (uint256(s.tokenDecimals) + s.feedDecimals), price * 10 ** usdcDecimals);
+    }
+
+    /// @notice How much USDC selling `stockIn` pays right now, and the fee taken.
+    function quoteStockToUsdc(address token, uint256 stockIn)
+        public
+        view
+        returns (uint256 usdcOut, uint256 feeUsdc, uint256 price)
+    {
+        Stock memory s = _listed(token);
+        (price,) = priceOf(token);
+        uint256 gross = Math.mulDiv(stockIn, price * 10 ** usdcDecimals, 10 ** (uint256(s.tokenDecimals) + s.feedDecimals));
+        feeUsdc = Math.mulDiv(gross, FEE_BPS, BPS, Math.Rounding.Ceil);
+        usdcOut = gross - feeUsdc;
+    }
+
+    // ----- Swaps -----
+
+    /// @notice Pays USDC and receives a tokenized stock.
+    function swapUsdcForStock(address token, uint256 usdcIn, uint256 minStockOut, address recipient, uint256 deadline)
+        external
+        nonReentrant
+        whenNotPaused
+        returns (uint256 stockOut)
+    {
+        _checkCommon(usdcIn, recipient, deadline);
+        uint256 received = _pull(usdc, usdcIn);
+        uint256 feeUsdc;
+        uint256 price;
+        (stockOut, feeUsdc, price) = quoteUsdcToStock(token, received);
+        if (stockOut == 0 || stockOut < minStockOut) revert Slippage(stockOut, minStockOut);
+        uint256 available = reserveOf[token];
+        if (stockOut > available) revert NotEnoughLiquidity(token, stockOut, available);
+
+        reserveOf[address(usdc)] += received;
+        reserveOf[token] = available - stockOut;
+        totalFeesUsdc += feeUsdc;
+
+        IERC20(token).safeTransfer(recipient, stockOut);
+        emit Swap(msg.sender, recipient, token, true, received, stockOut, feeUsdc, price);
+    }
+
+    /// @notice Pays a tokenized stock and receives USDC.
+    function swapStockForUsdc(address token, uint256 stockIn, uint256 minUsdcOut, address recipient, uint256 deadline)
+        external
+        nonReentrant
+        whenNotPaused
+        returns (uint256 usdcOut)
+    {
+        _checkCommon(stockIn, recipient, deadline);
+        _listed(token);
+        uint256 received = _pull(IERC20(token), stockIn);
+        uint256 feeUsdc;
+        uint256 price;
+        (usdcOut, feeUsdc, price) = quoteStockToUsdc(token, received);
+        if (usdcOut == 0 || usdcOut < minUsdcOut) revert Slippage(usdcOut, minUsdcOut);
+        uint256 available = reserveOf[address(usdc)];
+        if (usdcOut > available) revert NotEnoughLiquidity(address(usdc), usdcOut, available);
+
+        reserveOf[token] += received;
+        reserveOf[address(usdc)] = available - usdcOut;
+        totalFeesUsdc += feeUsdc;
+
+        usdc.safeTransfer(recipient, usdcOut);
+        emit Swap(msg.sender, recipient, token, false, received, usdcOut, feeUsdc, price);
+    }
+
+    // ----- Internal -----
+
+    function _listed(address token) private view returns (Stock memory s) {
+        s = stocks[token];
+        if (!s.listed) revert NotListed(token);
+    }
+
+    function _checkCommon(uint256 amount, address recipient, uint256 deadline) private view {
+        if (amount == 0) revert ZeroAmount();
+        if (recipient == address(0)) revert ZeroAddress();
+        if (block.timestamp > deadline) revert Expired();
+    }
+
+    /// @dev Counts what actually arrived, so a token that takes a transfer fee cannot inflate reserves.
+    function _pull(IERC20 token, uint256 amount) private returns (uint256 received) {
+        if (amount == 0) revert ZeroAmount();
+        uint256 before = token.balanceOf(address(this));
+        token.safeTransferFrom(msg.sender, address(this), amount);
+        received = token.balanceOf(address(this)) - before;
+        if (received == 0) revert ZeroAmount();
+    }
+}

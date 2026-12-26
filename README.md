@@ -22,3 +22,15 @@ npm run build
 ## Design
 
 Palette, type and the source of every UI component are listed in [`docs/design.md`](docs/design.md).
+
+## Smart contract
+
+The pool contract lives in [`contracts/`](contracts) (Hardhat 3, Solidity 0.8.39, OpenZeppelin 5.6).
+
+```bash
+cd contracts
+npm install
+npm test          # contract tests on a local in-memory chain
+```
+
+`ignition/modules/BalongTestnet.ts` deploys mock USDC, NVDA/TSLA/AAPL test tokens from two issuers, mock price feeds and the pool. Deploying to Sepolia needs a funded deployer key, which is not part of this repo.

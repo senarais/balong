@@ -1,3 +1,4 @@
+import { SwapCard } from "@/components/swap-card";
 import { MagicCard } from "@/components/ui/magic-card";
 import { Marquee } from "@/components/ui/marquee";
 import { NumberTicker } from "@/components/ui/number-ticker";
@@ -12,12 +13,14 @@ import {
 } from "@/components/ui/ticker";
 import { TokenIcon } from "@/components/token-icon";
 import { DEMO_STOCKS } from "@/lib/demo-data";
+import { getMode } from "@/lib/get-mode";
 
 const tokenRows = DEMO_STOCKS.flatMap((stock) =>
   stock.tokens.map((token) => ({ ...token, price: stock.price, change: stock.change24h })),
 );
 
-export default function Home() {
+export default async function Home() {
+  const mode = await getMode();
   const issuers = new Set(tokenRows.map((t) => t.issuer)).size;
   return (
     <>
@@ -80,6 +83,31 @@ export default function Home() {
             </Ticker>
           ))}
         </Marquee>
+      </section>
+
+      <section id="swap" className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 pt-16 md:grid-cols-[1fr_440px]">
+        <div className="md:pt-6">
+          <h2 className="text-[26px] font-semibold tracking-tight">Swap at the feed price</h2>
+          <p className="mt-2 max-w-[46ch] text-[15px] text-tinta-lembut">
+            The pool reads the stock&apos;s price from its Chainlink feed and swaps at that price. A flat 0.3% fee is
+            taken in USDC and stays in the pool.
+          </p>
+          <ul className="mt-6 space-y-3 text-[15px]">
+            <li className="flex gap-3">
+              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-koi" />
+              Prices older than the feed&apos;s limit are refused, so nobody swaps on a stale price.
+            </li>
+            <li className="flex gap-3">
+              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-koi" />
+              You set a minimum to receive and a deadline. If the price moves past it, the swap stops.
+            </li>
+            <li className="flex gap-3">
+              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-koi" />
+              Every issuer&apos;s token of the same stock uses the same price.
+            </li>
+          </ul>
+        </div>
+        <SwapCard stocks={DEMO_STOCKS} mode={mode.name} />
       </section>
 
       <section className="mx-auto max-w-[1120px] px-5 py-16">
