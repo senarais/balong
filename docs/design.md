@@ -1,0 +1,74 @@
+# Balong — keputusan desain (dibuat 27 Des 2026, run 03:00 WIB)
+
+Keputusan awal dari Claude, boleh direvisi Yang Mulia kapan saja. Run berikutnya wajib ikut file ini.
+
+## Ide besar
+"Balong" = kolam ikan (Sunda). Produk ini memang satu kolam likuiditas bersama tempat banyak saham tokenized "berenang".
+Jadi bahasa visualnya air kolam yang tenang: hijau lumut, riak air, dan satu aksen kuning koi yang dipakai hemat.
+Kesan yang dikejar: tenang dan bisa dipercaya seperti aplikasi broker, bukan ramai seperti DEX kripto.
+Beda jelas dari Stampudu (thread lain) dan dari referensi (xStocks gelap+tosca, Ondo hitam-putih, Uniswap pink).
+
+## Referensi (inspirasi saja, tidak menyalin logo/teks/gambar)
+- https://app.uniswap.org/swap — bentuk kartu swap: dua kotak Bayar/Terima bertumpuk, tombol tukar arah di tengah, satu tombol aksi lebar di bawah.
+- https://xstocks.fi — cara menampilkan daftar saham tokenized (simbol + nama + issuer), kesan institusional.
+- https://ondo.finance/ondo-stocks — hero yang bersih dengan satu kalimat besar, tabel perbandingan sederhana, banyak ruang kosong.
+- 21st.dev "Swap Ticket" (lihat bagian komponen) — detail baris kurs + slippage di bawah kartu.
+
+## Palet (light, satu tema; bagian hero pakai warna "dalam")
+| Nama | Hex | Dipakai untuk |
+|---|---|---|
+| kabut (background) | #F3F6F2 | latar halaman |
+| permukaan | #FFFFFF | kartu, input |
+| garis | #D9E3DC | border, pemisah |
+| tinta | #11302C | teks utama |
+| tinta-lembut | #5B716B | teks sekunder |
+| lumut (primary) | #1D6B57 | tombol utama, link, fokus (hover #155444) |
+| riak (primary tint) | #D7EAE2 | latar chip, baris terpilih |
+| koi (aksen) | #E9A23B | hanya untuk sorotan kecil: label "mode contoh", angka penting |
+| dalam (hero) | #0E2B27 | latar hero; teks di atasnya #E8F1EC |
+| naik | #1E8A5A | harga naik |
+| turun | #C2453D | harga turun, error |
+
+Kontras: lumut di atas putih ~6:1, tinta di atas kabut >12:1.
+
+## Tipografi
+- Satu keluarga: **Schibsted Grotesk** (self-host lewat @fontsource, jadi build tidak butuh Google Fonts).
+- Bobot: 400 teks, 500 label/tombol, 600–700 judul. Angka selalu `tabular-nums`.
+- Skala: 13 / 15 / 17 / 20 / 26 / 36 / 52 px. Judul hero 52 px (36 px di HP), line-height 1.05.
+- Tidak pakai huruf kapital semua untuk label, tidak pakai font monospace untuk angka.
+
+## Bentuk dan jarak
+- Basis jarak 4 px; jarak antar section 96 px desktop / 64 px HP.
+- Radius bertingkat: kartu besar 24 px, kotak input di dalam kartu 16 px, tombol 14 px, chip/pill penuh.
+- Bayangan hanya untuk kartu swap (satu bayangan lembut hijau gelap 8% opacity), kartu lain cukup border garis.
+- Lebar konten maks 1120 px; kartu swap 440 px.
+
+## Komponen dasar
+- Tombol utama: latar lumut, teks putih, tinggi 52 px di kartu swap, 40 px di tempat lain. Tombol kedua: border garis, latar putih.
+- Input jumlah: angka 32 px, tanpa border sendiri (border ada di kotaknya), placeholder "0".
+- Chip token: pill putih dengan ikon bulat inisial simbol + simbol + panah.
+- Kartu: latar permukaan, border garis 1 px, radius 24.
+- Label "mode contoh": pill koi muda (#FBEBD0) teks #7A4E0E.
+
+## Section dan sumber komponen
+Setiap section wajib ambil komponen dari situs komponen, diwarnai ulang ke palet di atas.
+
+| Section | Komponen | Sumber | Lisensi | Cara pakai |
+|---|---|---|---|---|
+| Riak air di hero | Ripple | Magic UI https://magicui.design/docs/components/ripple | MIT | kode disalin dari repo resminya (github magicuidesign/magicui), warna jadi riak/lumut |
+| Kolam: USDC di tengah, saham mengorbit | Orbiting Circles | Magic UI https://magicui.design/docs/components/orbiting-circles | MIT | kode disalin, isi diganti chip saham |
+| Pita harga saham berjalan | Marquee | Magic UI https://magicui.design/docs/components/marquee | MIT | kode disalin |
+| Item harga di pita | Ticker | Kibo UI https://www.kibo-ui.com/components/ticker | MIT | kode disalin, Avatar diganti ikon inisial sendiri |
+| Kartu swap | Swap Ticket | 21st.dev https://21st.dev/@ssychui/components/swap-ticket | MIT | kode sumber butuh akun 21st (tidak login), jadi dibangun ulang mengikuti bentuknya |
+| Garis cahaya di kartu swap saat menghitung | Border Beam | Magic UI https://magicui.design/docs/components/border-beam | MIT | kode disalin |
+| Angka statistik pool | Number Ticker | Magic UI https://magicui.design/docs/components/number-ticker | MIT | kode disalin |
+| Chip jaringan (Sepolia) di header | Chain Selector | GizmoLab UI https://ui.gizmolab.io/components/chain-selector | belum jelas (situs menulis "all rights reserved") | hanya ikut bentuknya, kode ditulis sendiri |
+| Kartu saham per issuer ("Every issuer, side by side") | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | kode disalin, warna jadi lumut/koi/riak dan permukaan putih |
+| Banner "mode contoh" | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | bentuknya diikuti (versi ringan) |
+
+Komponen yang belum dipakai tapi direncanakan: Animated Beam (Magic UI, MIT) untuk alur USDC → kolam → saham di bagian "cara kerja".
+
+## Catatan teknis
+- 21st.dev, magicui.design, kibo-ui.com tidak bisa dibuka dari shell server ini; kode Magic UI dan Kibo diambil dari repo GitHub resminya.
+- Cek tampilan di lebar desktop (1440) dan HP (390).
+- Bahasa tampilan: Inggris (juri hackathon internasional). Label demo tetap "Mode contoh" sesuai aturan King, dengan keterangan Inggris di sebelahnya.
