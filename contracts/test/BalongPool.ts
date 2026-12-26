@@ -209,3 +209,131 @@ describe("BalongPool", async () => {
     assert.equal(await pool.read.owner(), getAddress(alice.account.address));
   });
 });
+
+// Feature 2: one shared pool for many stocks. The pool starts with stocks only and no USDC, so
+// every USDC payout below can only come from USDC that a swap on another stock brought in.
+describe("BalongPool: one shared pool for many stocks", async () => {
+  const { viem, networkHelpers } = await network.create();
+  const [owner, alice, bob] = await viem.getWalletClients();
+  const PRICE_TSLA = 431_10_000_000n; // $431.10 with 8 decimals
+  const HOUR = 60n * 60n;
+
+  async function setup() {
+    const usdc = await viem.deployContract("MockERC20", ["USD Coin (test)", "USDC", 6]);
+    const nvdaOn = await viem.deployContract("MockERC20", ["NVIDIA (Ondo, test)", "NVDAon", 18]);
+    const nvdaX = await viem.deployContract("MockERC20", ["NVIDIA (xStocks, test)", "NVDAx", 18]);
+    const tslaX = await viem.deployContract("MockERC20", ["Tesla (xStocks, test)", "TSLAx", 18]);
+    const nvdaFeed = await viem.deployContract("MockAggregator", [8, "NVDA / USD (mock)", PRICE_NVDA]);
+    const tslaFeed = await viem.deployContract("MockAggregator", [8, "TSLA / USD (mock)", PRICE_TSLA]);
+    const pool = await viem.deployContract("BalongPool", [usdc.address, owner.account.address]);
+    await pool.write.listStock([nvdaOn.address, nvdaFeed.address, Number(DAY)]);
+    await pool.write.listStock([nvdaX.address, nvdaFeed.address, Number(DAY)]);
+    await pool.write.listStock([tslaX.address, tslaFeed.address, Number(HOUR)]);
+    for (const token of [nvdaOn, nvdaX, tslaX]) {
+      await token.write.mint([owner.account.address, SHARE("100")]);
+      await token.write.approve([pool.address, SHARE("100")]);
+      await pool.write.fundReserve([token.address, SHARE("100")]);
+    }
+    await usdc.write.mint([alice.account.address, USDC("10000")]);
+    await tslaX.write.mint([bob.account.address, SHARE("10")]);
+    const as = (wallet: typeof alice, name: "MockERC20" | "BalongPool", address: `0x${string}`) =>
+      viem.getContractAt(name as "MockERC20", address, { client: { wallet } });
+    return { usdc, nvdaOn, nvdaX, tslaX, nvdaFeed, tslaFeed, pool, as };
+  }
+
+  const deadline = async () => BigInt(await networkHelpers.time.latest()) + 600n;
+  const bobPool = (address: `0x${string}`) => viem.getContractAt("BalongPool", address, { client: { wallet: bob } });
+  const alicePool = (address: `0x${string}`) => viem.getContractAt("BalongPool", address, { client: { wallet: alice } });
+
+  it("pays a TSLAx seller with USDC that an NVDAon buyer brought in", async () => {
+    const { usdc, nvdaOn, tslaX, pool, as } = await setup();
+    assert.equal(await pool.read.reserveOf([usdc.address]), 0n);
+
+    // Bob cannot sell yet: the shared USDC reserve is empty.
+    await (await as(bob, "MockERC20", tslaX.address)).write.approve([pool.address, SHARE("10")]);
+    await viem.assertions.revertWithCustomError(
+      (await bobPool(pool.address)).write.swapStockForUsdc([tslaX.address, SHARE("1"), 0n, bob.account.address, await deadline()]),
+      pool,
+      "NotEnoughLiquidity",
+    );
+
+    // Alice buys NVDAon with 1000 USDC. That USDC goes into the one shared reserve.
+    await (await as(alice, "MockERC20", usdc.address)).write.approve([pool.address, USDC("1000")]);
+    await (await alicePool(pool.address)).write.swapUsdcForStock([nvdaOn.address, USDC("1000"), 0n, alice.account.address, await deadline()]);
+    assert.equal(await pool.read.reserveOf([usdc.address]), USDC("1000"));
+
+    // Now Bob's TSLAx sale is paid from it.
+    const gross = sellGross(SHARE("2"), PRICE_TSLA);
+    const out = gross - fee(gross);
+    await (await bobPool(pool.address)).write.swapStockForUsdc([tslaX.address, SHARE("2"), out, bob.account.address, await deadline()]);
+    assert.equal(await usdc.read.balanceOf([bob.account.address]), out);
+    assert.equal(await pool.read.reserveOf([usdc.address]), USDC("1000") - out);
+    assert.equal(await pool.read.reserveOf([tslaX.address]), SHARE("102"));
+
+    // A third sale bigger than what is left is refused, naming the USDC reserve.
+    await viem.assertions.revertWithCustomErrorWithArgs(
+      (await bobPool(pool.address)).write.swapStockForUsdc([tslaX.address, SHARE("8"), 0n, bob.account.address, await deadline()]),
+      pool,
+      "NotEnoughLiquidity",
+      [getAddress(usdc.address), (() => { const g = sellGross(SHARE("8"), PRICE_TSLA); return g - fee(g); })(), USDC("1000") - out],
+    );
+  });
+
+  it("shows every stock token, its reserve and its value in one snapshot", async () => {
+    const { usdc, nvdaOn, nvdaX, tslaX, pool, as } = await setup();
+    let [usdcReserve, fees, total, items] = await pool.read.poolSnapshot();
+    assert.equal(usdcReserve, 0n);
+    assert.equal(fees, 0n);
+    assert.deepEqual(items.map((i) => i.token), [nvdaOn.address, nvdaX.address, tslaX.address].map((a) => getAddress(a)));
+    for (const i of items) {
+      assert.equal(i.listed, true);
+      assert.equal(i.priceOk, true);
+      assert.equal(i.reserve, SHARE("100"));
+      assert.equal(i.tokenDecimals, 18);
+      assert.equal(i.feedDecimals, 8);
+    }
+    assert.equal(items[0].valueUsdc, USDC("18240"));
+    assert.equal(items[1].valueUsdc, USDC("18240"));
+    assert.equal(items[2].valueUsdc, USDC("43110"));
+    assert.equal(total, USDC("79590"));
+
+    await (await as(alice, "MockERC20", usdc.address)).write.approve([pool.address, USDC("1000")]);
+    await (await alicePool(pool.address)).write.swapUsdcForStock([nvdaX.address, USDC("1000"), 0n, alice.account.address, await deadline()]);
+    const bought = buyOut(USDC("1000"), PRICE_NVDA);
+    [usdcReserve, fees, total, items] = await pool.read.poolSnapshot();
+    assert.equal(usdcReserve, USDC("1000"));
+    assert.equal(fees, USDC("3"));
+    assert.equal(items[1].reserve, SHARE("100") - bought);
+    assert.equal(items[1].valueUsdc, sellGross(SHARE("100") - bought, PRICE_NVDA));
+    assert.equal(total, usdcReserve + items[0].valueUsdc + items[1].valueUsdc + items[2].valueUsdc);
+  });
+
+  it("keeps the snapshot readable when one feed is stale or broken", async () => {
+    const { nvdaFeed, tslaFeed, pool } = await setup();
+    await networkHelpers.time.increase(HOUR + 1n); // TSLAx allows 1 hour, NVDA tokens a day
+    let [, , total, items] = await pool.read.poolSnapshot();
+    assert.equal(items[2].priceOk, false);
+    assert.equal(items[2].price, 0n);
+    assert.equal(items[2].valueUsdc, 0n);
+    assert.equal(items[2].reserve, SHARE("100"));
+    assert.equal(total, USDC("36480"));
+
+    await tslaFeed.write.setAnswer([PRICE_TSLA]); // fresh again
+    await nvdaFeed.write.setAnswer([-5n]);
+    [, , total, items] = await pool.read.poolSnapshot();
+    assert.equal(items[0].priceOk, false);
+    assert.equal(items[1].priceOk, false);
+    assert.equal(items[2].priceOk, true);
+    assert.equal(total, USDC("43110"));
+  });
+
+  it("keeps an unlisted token and its reserve in the snapshot", async () => {
+    const { nvdaX, pool } = await setup();
+    await pool.write.unlistStock([nvdaX.address]);
+    const [, , total, items] = await pool.read.poolSnapshot();
+    assert.equal(items[1].listed, false);
+    assert.equal(items[1].reserve, SHARE("100"));
+    assert.equal(items[1].priceOk, true);
+    assert.equal(total, USDC("79590"));
+  });
+});

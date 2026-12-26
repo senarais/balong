@@ -65,6 +65,9 @@ Setiap section wajib ambil komponen dari situs komponen, diwarnai ulang ke palet
 | Chip jaringan (Sepolia) di header | Chain Selector | GizmoLab UI https://ui.gizmolab.io/components/chain-selector | belum jelas (situs menulis "all rights reserved") | hanya ikut bentuknya, kode ditulis sendiri |
 | Kartu saham per issuer ("Every issuer, side by side") | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | kode disalin, warna jadi lumut/koi/riak dan permukaan putih |
 | Banner "mode contoh" | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | bentuknya diikuti (versi ringan) |
+| Diagram "One pool, every stock" (USDC ke pool ke 6 token saham) | Animated Beam | Magic UI https://magicui.design/docs/components/animated-beam | MIT | kode disalin, warna garis lumut ke koi (fitur 2) |
+| Cincin porsi USDC di kartu "Pool right now" | Animated Circular Progress Bar | Magic UI https://magicui.design/docs/components/animated-circular-progress-bar | MIT | kode disalin, angka di dalamnya disembunyikan dari pembaca layar (labelnya ada di pembungkus) (fitur 2) |
+| Kartu "Pool right now" | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | dipakai ulang dari kartu issuer (fitur 2) |
 
 Komponen yang belum dipakai tapi direncanakan: Animated Beam (Magic UI, MIT) untuk alur USDC → kolam → saham di bagian "cara kerja".
 

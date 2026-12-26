@@ -1,3 +1,5 @@
+import { PoolProvider } from "@/components/pool-provider";
+import { PoolSection } from "@/components/pool-section";
 import { SwapCard } from "@/components/swap-card";
 import { MagicCard } from "@/components/ui/magic-card";
 import { Marquee } from "@/components/ui/marquee";
@@ -13,7 +15,9 @@ import {
 } from "@/components/ui/ticker";
 import { TokenIcon } from "@/components/token-icon";
 import { DEMO_STOCKS } from "@/lib/demo-data";
+import { readLiveEnv } from "@/lib/env";
 import { getMode } from "@/lib/get-mode";
+import type { LiveSettings } from "@/lib/read-pool";
 
 const tokenRows = DEMO_STOCKS.flatMap((stock) =>
   stock.tokens.map((token) => ({ ...token, price: stock.price, change: stock.change24h })),
@@ -22,6 +26,16 @@ const tokenRows = DEMO_STOCKS.flatMap((stock) =>
 export default async function Home() {
   const mode = await getMode();
   const issuers = new Set(tokenRows.map((t) => t.issuer)).size;
+  const env = readLiveEnv();
+  const live: LiveSettings | null =
+    mode.name === "asli"
+      ? {
+          rpcUrl: env.NEXT_PUBLIC_RPC_URL!,
+          chainId: Number(env.NEXT_PUBLIC_CHAIN_ID),
+          pool: env.NEXT_PUBLIC_POOL_ADDRESS!,
+          usdc: env.NEXT_PUBLIC_USDC_ADDRESS!,
+        }
+      : null;
   return (
     <>
       <section className="relative overflow-hidden bg-dalam text-dalam-teks">
@@ -85,6 +99,7 @@ export default async function Home() {
         </Marquee>
       </section>
 
+      <PoolProvider mode={mode.name} stocks={DEMO_STOCKS} live={live}>
       <section id="swap" className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 pt-16 md:grid-cols-[1fr_440px]">
         <div className="md:pt-6">
           <h2 className="text-[26px] font-semibold tracking-tight">Swap at the feed price</h2>
@@ -109,6 +124,9 @@ export default async function Home() {
         </div>
         <SwapCard stocks={DEMO_STOCKS} mode={mode.name} />
       </section>
+
+      <PoolSection symbols={tokenRows.map((t) => t.symbol)} />
+      </PoolProvider>
 
       <section className="mx-auto max-w-[1120px] px-5 py-16">
         <h2 className="text-[26px] font-semibold tracking-tight">Every issuer, side by side</h2>
