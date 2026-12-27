@@ -35,6 +35,8 @@ export type PoolState = {
   /** Fees taken so far; they are already inside usdcReserve. */
   feesUsdc: bigint;
   usdcDecimals: number;
+  /** Pool shares (BLP, 18 decimals) that exist (feature 6): totalSupply() of the pool. */
+  totalShares: bigint;
   tokens: PoolToken[];
   /** Per feed (lowercase address): its description and recent rounds (feature 5). */
   feeds?: Record<string, FeedMeta>;
@@ -141,10 +143,11 @@ export function demoPool(stocks: DemoStock[], now = Math.floor(Date.now() / 1000
       history: demoHistory(s.ticker, priceToFeed(s.price), FEED_DECIMALS, now),
     };
   }
-  return {
+  const state: PoolState = {
     usdcReserve: BigInt(DEMO_USDC_RESERVE) * pow10(USDC_DECIMALS),
     feesUsdc: 0n,
     usdcDecimals: USDC_DECIMALS,
+    totalShares: 0n,
     feeds,
     tokens: stocks.flatMap((s) => {
       const feed = demoAddress(`feed:${s.ticker}`);
@@ -169,4 +172,10 @@ export function demoPool(stocks: DemoStock[], now = Math.floor(Date.now() / 1000
       }));
     }),
   };
+  // Feature 6: the sample reserves belong to one sample provider whose shares were bought at $1
+  // each, so a share is worth about $1 at the start and grows with swap fees.
+  return { ...state, totalShares: summarizePool(state).totalUsdc * pow10(SHARE_DECIMALS_POOL - USDC_DECIMALS) };
 }
+
+/** Pool share decimals (BLP); also in lib/liquidity.ts. */
+const SHARE_DECIMALS_POOL = 18;

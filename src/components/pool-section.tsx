@@ -208,8 +208,8 @@ function PoolNumbers({ state }: { state: PoolState }) {
       </ul>
 
       <p className="angka mt-5 border-t border-garis pt-4 text-[13px] text-tinta-lembut">
-        Fees earned: <span className="font-medium text-tinta">{formatAmount(state.feesUsdc, dec, 2)} USDC</span>, kept in
-        the USDC side.
+        Swap fees earned: <span className="font-medium text-tinta">{formatAmount(state.feesUsdc, dec, 2)} USDC</span>. They
+        stay in the pool and raise the value of every pool share.
       </p>
     </>
   );

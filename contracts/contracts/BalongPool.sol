@@ -3,6 +3,7 @@ pragma solidity 0.8.39;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -21,16 +22,25 @@ import {AggregatorV3Interface} from "./interfaces/AggregatorV3Interface.sol";
 /// Feature 4 (many issuers for one stock): every issuer's token of one stock is listed on that
 /// stock's one price feed, so the feed is the stock. `issuerTokensOf` returns all issuer tokens of a
 /// stock, and a token can never move to another stock's feed.
-/// Liquidity is added by the owner
-/// for now; adding and removing liquidity by anyone comes with a later feature. All balances use
-/// internal accounting (`reserveOf`), never `balanceOf`, so tokens sent straight to the contract
-/// cannot move prices or be swapped out.
-contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
+/// Feature 6 (add and withdraw liquidity): anyone can add USDC or a listed stock token and gets
+/// pool shares (this contract is also the share token, BLP). Shares are priced on the whole pool's
+/// value at the feed prices, and adding pays the same 0.3% as a swap, which stays in the pool, so
+/// adding one asset and withdrawing is never a free swap. Withdrawing burns shares and pays the
+/// holder's part of every reserve (USDC and each stock token), so it needs no price and still
+/// works while the pool is paused or a feed is stale. Swap fees stay in the pool and raise the
+/// value of every share.
+/// All balances use internal accounting (`reserveOf`), never `balanceOf`, so tokens sent straight
+/// to the contract cannot move prices, shares or be swapped out.
+contract BalongPool is ERC20, Ownable2Step, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     uint256 public constant FEE_BPS = 30; // 0.3%
     uint256 public constant BPS = 10_000;
     uint256 public constant MAX_PRICE_AGE_LIMIT = 7 days;
+    /// @notice Shares locked forever on the first deposit, so the share price can never be pushed
+    /// to extremes by a pool that is almost empty.
+    uint256 public constant MINIMUM_SHARES = 1_000;
+    address public constant LOCKED_SHARES_HOLDER = 0x000000000000000000000000000000000000dEaD;
 
     struct Stock {
         AggregatorV3Interface feed;
@@ -78,7 +88,16 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
 
     event StockListed(address indexed token, address indexed feed, uint32 maxPriceAge);
     event StockUnlisted(address indexed token);
-    event ReserveFunded(address indexed token, address indexed from, uint256 amount);
+    event LiquidityAdded(
+        address indexed provider,
+        address indexed recipient,
+        address indexed token,
+        uint256 amount,
+        uint256 valueUsdc,
+        uint256 feeUsdc,
+        uint256 shares
+    );
+    event LiquidityRemoved(address indexed provider, address indexed recipient, uint256 shares, uint256 usdcOut);
     event Swap(
         address indexed sender,
         address indexed recipient,
@@ -101,8 +120,11 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
     error Expired();
     error Slippage(uint256 amountOut, uint256 minAmountOut);
     error NotEnoughLiquidity(address token, uint256 needed, uint256 available);
+    error PriceUnavailable(address token);
+    error EmptyPool();
+    error BadMinimums(uint256 given, uint256 expected);
 
-    constructor(address usdc_, address owner_) Ownable(owner_) {
+    constructor(address usdc_, address owner_) ERC20("Balong Pool Share", "BLP") Ownable(owner_) {
         if (usdc_ == address(0)) revert ZeroAddress();
         usdc = IERC20(usdc_);
         usdcDecimals = IERC20Metadata(usdc_).decimals();
@@ -195,13 +217,127 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
         }
     }
 
-    /// @notice Adds USDC or a listed stock to the pool's reserve (owner only until the
-    /// liquidity feature lands).
-    function fundReserve(address token, uint256 amount) external onlyOwner nonReentrant {
-        if (token != address(usdc) && !stocks[token].listed) revert NotListed(token);
+    // ----- Liquidity (feature 6) -----
+
+    /// @notice The pool's value in USDC units: the USDC reserve plus every stock reserve at its feed
+    /// price. `ok` is false (and `missing` names the token) when a stock that the pool holds has no
+    /// usable price, because then the pool can't be valued and shares can't be issued.
+    function poolValue() public view returns (uint256 value, bool ok, address missing) {
+        value = reserveOf[address(usdc)];
+        uint256 n = _stockList.length;
+        for (uint256 i; i < n; ++i) {
+            address token = _stockList[i];
+            uint256 reserve = reserveOf[token];
+            if (reserve == 0) continue;
+            Stock memory s = stocks[token];
+            (bool priceOk, uint256 price,,,) = _readFeed(s);
+            if (!priceOk) return (value, false, token);
+            value += _usdcValue(s, reserve, price);
+        }
+        return (value, true, address(0));
+    }
+
+    /// @notice What adding `amount` of `token` (USDC or a listed stock) gives right now: its value,
+    /// the 0.3% fee (in USDC value, it stays in the pool) and the shares minted.
+    function previewAddLiquidity(address token, uint256 amount)
+        public
+        view
+        returns (uint256 shares, uint256 valueUsdc, uint256 feeUsdc)
+    {
+        if (amount == 0) revert ZeroAmount();
+        if (token == address(usdc)) {
+            valueUsdc = amount;
+        } else {
+            Stock memory s = _listed(token);
+            (uint256 price,) = priceOf(token);
+            valueUsdc = _usdcValue(s, amount, price);
+        }
+        feeUsdc = Math.mulDiv(valueUsdc, FEE_BPS, BPS, Math.Rounding.Ceil);
+        uint256 net = valueUsdc - feeUsdc;
+        uint256 supply = totalSupply();
+        if (supply == 0) {
+            // First deposit: one share per 10^-18 USD, i.e. a share starts at $1.
+            shares = net * 10 ** (decimals() - usdcDecimals);
+            if (shares <= MINIMUM_SHARES) revert ZeroAmount();
+            shares -= MINIMUM_SHARES;
+        } else {
+            (uint256 value, bool ok, address missing) = poolValue();
+            if (!ok) revert PriceUnavailable(missing);
+            if (value == 0) revert EmptyPool();
+            shares = Math.mulDiv(net, supply, value);
+        }
+    }
+
+    /// @notice Adds USDC or a listed stock token to the shared pool and mints pool shares to
+    /// `recipient`.
+    function addLiquidity(address token, uint256 amount, uint256 minShares, address recipient, uint256 deadline)
+        external
+        nonReentrant
+        whenNotPaused
+        returns (uint256 shares)
+    {
+        _checkCommon(amount, recipient, deadline);
+        if (token != address(usdc)) _listed(token);
+        // Value the pool before the tokens arrive, then count what actually arrived.
         uint256 received = _pull(IERC20(token), amount);
+        uint256 valueUsdc;
+        uint256 feeUsdc;
+        bool first = totalSupply() == 0;
+        (shares, valueUsdc, feeUsdc) = previewAddLiquidity(token, received);
+        if (shares == 0 || shares < minShares) revert Slippage(shares, minShares);
+
         reserveOf[token] += received;
-        emit ReserveFunded(token, msg.sender, received);
+        if (first) _mint(LOCKED_SHARES_HOLDER, MINIMUM_SHARES);
+        _mint(recipient, shares);
+        emit LiquidityAdded(msg.sender, recipient, token, received, valueUsdc, feeUsdc, shares);
+    }
+
+    /// @notice What burning `shares` pays out right now: the same part of every reserve. `tokens`
+    /// starts with USDC, then every stock token in `listedStocks()` order (unlisted ones too, since
+    /// their reserve is still in the pool).
+    function previewRemoveLiquidity(uint256 shares)
+        public
+        view
+        returns (address[] memory tokens, uint256[] memory amounts)
+    {
+        uint256 supply = totalSupply();
+        if (shares == 0) revert ZeroAmount();
+        if (shares > supply) revert NotEnoughLiquidity(address(this), shares, supply);
+        uint256 n = _stockList.length;
+        tokens = new address[](n + 1);
+        amounts = new uint256[](n + 1);
+        tokens[0] = address(usdc);
+        amounts[0] = Math.mulDiv(reserveOf[address(usdc)], shares, supply);
+        for (uint256 i; i < n; ++i) {
+            address token = _stockList[i];
+            tokens[i + 1] = token;
+            amounts[i + 1] = Math.mulDiv(reserveOf[token], shares, supply);
+        }
+    }
+
+    /// @notice Burns `shares` from the caller and sends `recipient` that part of every reserve.
+    /// `minAmounts` is either empty or one minimum per entry of `previewRemoveLiquidity` (USDC
+    /// first). Works while the pool is paused and without prices, so a provider can always leave.
+    function removeLiquidity(uint256 shares, uint256[] calldata minAmounts, address recipient, uint256 deadline)
+        external
+        nonReentrant
+        returns (uint256[] memory amounts)
+    {
+        _checkCommon(shares, recipient, deadline);
+        address[] memory tokens;
+        (tokens, amounts) = previewRemoveLiquidity(shares);
+        if (minAmounts.length != 0 && minAmounts.length != tokens.length) {
+            revert BadMinimums(minAmounts.length, tokens.length);
+        }
+        _burn(msg.sender, shares);
+        for (uint256 i; i < tokens.length; ++i) {
+            uint256 out = amounts[i];
+            if (minAmounts.length != 0 && out < minAmounts[i]) revert Slippage(out, minAmounts[i]);
+            if (out == 0) continue;
+            reserveOf[tokens[i]] -= out;
+            IERC20(tokens[i]).safeTransfer(recipient, out);
+        }
+        emit LiquidityRemoved(msg.sender, recipient, shares, amounts[0]);
     }
 
     function pause() external onlyOwner {

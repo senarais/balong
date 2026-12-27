@@ -82,6 +82,12 @@ Setiap section wajib ambil komponen dari situs komponen, diwarnai ulang ke palet
 | Peringatan harga terlalu tua, swap dijeda | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | dipakai ulang, nada koi-muda (fitur 5) |
 | Grafik kecil harga dan bilah umur harga | (bukan dari situs komponen) | buatan sendiri | - | SVG/HTML polos dengan warna palet, karena situs-situs di atas tidak punya sparkline tanpa library grafik tambahan; dicatat terus terang (fitur 5) |
 | Pita harga berjalan kini membaca harga feed dari pool | Marquee + Ticker | Magic UI / Kibo UI (link di atas) | MIT | dipakai ulang, angkanya sekarang dari feed, bukan angka tetap (fitur 5) |
+| Bagian "Add liquidity, share the fees": tab Add / Withdraw | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | dipakai ulang sebagai tab (role tab, aria-selected) (fitur 6) |
+| Pilih token yang ditambahkan (USDC atau token saham, lengkap dengan saldo) | Choicebox | Kibo UI https://www.kibo-ui.com/components/choicebox | MIT | hanya ikut bentuknya, radio bawaan seperti di kartu swap (fitur 6) |
+| Tombol cepat 25% / 50% / 75% / All saat menarik | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | dipakai ulang (fitur 6) |
+| Kartu "Your position" dengan nilai yang beranimasi | Magic Card + Number Ticker | Magic UI https://magicui.design/docs/components/magic-card , https://magicui.design/docs/components/number-ticker | MIT | dipakai ulang (fitur 6) |
+| Riwayat "Your activity (this visit)" | Animated List | Magic UI https://magicui.design/docs/components/animated-list | MIT | kode disalin, jadi ul/li, yang terbaru di atas, semua langsung tampil kalau gerak dikurangi (fitur 6) |
+| Garis cahaya di kartu likuiditas saat memproses | Border Beam | Magic UI https://magicui.design/docs/components/border-beam | MIT | dipakai ulang (fitur 6) |
 
 Komponen yang belum dipakai tapi direncanakan: Animated Beam (Magic UI, MIT) untuk alur USDC → kolam → saham di bagian "cara kerja".
 

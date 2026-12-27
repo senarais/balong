@@ -35,7 +35,7 @@ npm test          # contract tests on a local in-memory chain
 
 Every stock token trades against one shared USDC reserve, so USDC paid in for one stock can pay out a seller of another. `poolSnapshot()` returns that reserve, the fees earned and every listed token's reserve and value in one call; the page reads it for the "Pool right now" card. It never reverts on a stale or broken price feed: that token just shows "no price" and is left out of the total.
 
-`ignition/modules/BalongTestnet.ts` deploys mock USDC, NVDA/TSLA/AAPL test tokens from two issuers, mock price feeds and the pool, then funds the pool with 250,000 test USDC and some test shares of each token. Deploying to Sepolia needs a funded deployer key, which is not part of this repo.
+`ignition/modules/BalongTestnet.ts` deploys mock USDC, NVDA/TSLA/AAPL test tokens from two issuers, mock price feeds and the pool, then adds 250,000 test USDC and some test shares of each token to the pool through `addLiquidity`, like any provider. Deploying to Sepolia needs a funded deployer key, which is not part of this repo.
 
 To try live mode against a local chain: run `npx hardhat node`, then `npx hardhat ignition deploy ignition/modules/BalongTestnet.ts --network localhost`, and build the site with `NEXT_PUBLIC_CHAIN_ID=31337`, `NEXT_PUBLIC_RPC_URL=http://127.0.0.1:8545` and the deployed pool and USDC addresses.
 
@@ -73,6 +73,30 @@ how old the price is, and how long until the pool would stop swapping on it (`ma
 On Sepolia the mock feeds only change when someone calls `setAnswer`, so after 7 days their
 prices count as too old and swaps stop. A small script that posts new test prices is not part of
 this change yet.
+
+## Add and withdraw liquidity
+
+Anyone can put USDC or a listed stock token into the one shared pool and get pool shares back.
+`BalongPool` is itself the share token: "Balong Pool Share", symbol `BLP`, 18 decimals.
+
+- `addLiquidity(token, amount, minShares, recipient, deadline)` values the deposit at the feed
+  price and charges the same 0.3% as a swap, which stays in the pool. The first deposit gets one
+  share per $1 (minus 1,000 tiny shares locked forever, against the empty-pool rounding trick);
+  later deposits get `value x totalShares / poolValue`. Adding stops with `PriceUnavailable` while
+  any stock the pool holds has no usable price, and while the pool is paused.
+- `removeLiquidity(shares, minAmounts, recipient, deadline)` burns the shares and pays the same part
+  of every reserve (USDC first, then each stock token). It needs no price, so it still works when a
+  price is too old or the pool is paused.
+- `previewAddLiquidity` and `previewRemoveLiquidity` give the same numbers before sending, and
+  `poolValue()` says whether the pool can be valued right now.
+- Swap fees stay in the pool, so every share is worth a little more after every swap.
+- `fundReserve` is gone: the owner adds liquidity like anyone else.
+
+On the page, "Add liquidity, share the fees" shows the deposit and withdrawal with the fee, the
+shares you'd get and what you'd get back. Demo mode uses a sample wallet of 10,000 USDC that the
+swap card shares, so a stock you bought can be added too. Live mode reads the shares that exist and
+the value per share from the contract; adding and withdrawing there need a connected wallet, which
+is the next feature.
 
 ## Official stock list (Supabase)
 
