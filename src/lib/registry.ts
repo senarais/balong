@@ -20,7 +20,7 @@ export type RegistryEntry = {
   /** The issuer's own page (or a public tracker) that was checked. */
   sourceUrl: string;
   sourceLabel: string;
-  /** YYYY-MM-DD. */
+  /** YYYY-MM-DD, or empty when the source could not be checked yet. */
   checkedOn: string;
   note?: string;
 };
@@ -110,14 +110,24 @@ export function demoAddress(label: string): string {
   return getAddress(keccak256(toHex(`balong-demo:${label}`)).slice(0, 42));
 }
 
-// Where each issuer's tokens were checked (read on 27 Dec 2026).
-// Ondo: each token has its own page on Ondo's app (app.ondo.finance/assets/<symbol>), seen for
-// NVDAon, TSLAon and AAPLon. MSFTon is a sample entry still "being checked", so it points to
-// Ondo's general docs instead of a token page.
-const ondoAssetPage = (symbol: string) => ({
-  sourceUrl: `https://app.ondo.finance/assets/${symbol.toLowerCase()}`,
-  sourceLabel: "Ondo asset page",
-});
+// Where each issuer's tokens were checked (27 Dec 2026).
+// Ondo: each token has its own page on Ondo's app (app.ondo.finance/assets/<symbol>). Only the
+// AAPLon page could be read directly. The NVDAon and TSLAon pages are blocked by region from where
+// this was built, so those two are marked "not checked yet" (no date) until someone opens them.
+// MSFTon is a sample entry still "being checked", so it points to Ondo's general docs instead.
+const ONDO_UNCHECKED = new Set(["NVDAon", "TSLAon"]);
+const ondoAssetPage = (symbol: string) =>
+  ONDO_UNCHECKED.has(symbol)
+    ? {
+        sourceUrl: `https://app.ondo.finance/assets/${symbol.toLowerCase()}`,
+        sourceLabel: "Ondo asset page (not checked yet)",
+        checkedOn: "",
+        note: "The Ondo page for this token could not be opened from here, so it is not checked yet.",
+      }
+    : {
+        sourceUrl: `https://app.ondo.finance/assets/${symbol.toLowerCase()}`,
+        sourceLabel: "Ondo asset page",
+      };
 const ONDO_DOCS = {
   sourceUrl: "https://docs.ondo.finance/ondo-global-markets/overview",
   sourceLabel: "Ondo Global Markets docs",
@@ -138,8 +148,8 @@ export function demoRegistry(stocks: DemoStock[]): RegistryEntry[] {
       issuer: t.issuer,
       status: "verified" as const,
       tokenAddress: demoAddress(t.symbol),
-      ...(t.issuer === "Ondo" ? ondoAssetPage(t.symbol) : XSTOCKS_SOURCE),
       checkedOn: CHECKED_ON,
+      ...(t.issuer === "Ondo" ? ondoAssetPage(t.symbol) : XSTOCKS_SOURCE),
     })),
   );
   return [

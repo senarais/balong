@@ -53,6 +53,9 @@ describe("official stock list", () => {
     expect(within(table).getAllByText("Tradable")).toHaveLength(6);
     expect(within(table).getByText("Being checked")).toBeTruthy();
     expect(within(table).getByText("Refused")).toBeTruthy();
+    // NVDAon and TSLAon: their Ondo pages could not be opened, so no check date is claimed.
+    expect(within(table).getAllByText("Not checked yet")).toHaveLength(2);
+    expect(within(table).getAllByText("Ondo asset page (not checked yet)")).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: /^xStocks/ }));
     expect(within(table).queryByText("NVDAon")).toBeNull();
