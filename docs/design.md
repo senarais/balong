@@ -71,6 +71,10 @@ Setiap section wajib ambil komponen dari situs komponen, diwarnai ulang ke palet
 | Status tiap token di "The official list" (Tradable, Being checked, Refused, Look-alike, dll.) | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | kode disalin, warna jadi riak/koi-muda/turun, titik berdenyut hanya kalau gerak tidak dimatikan (fitur 3) |
 | Filter issuer (All issuers / Ondo / xStocks) | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | kode disalin dan diringkas, jadi tombol toggle dengan aria-pressed dan angka jumlah (fitur 3) |
 | Tabel daftar resmi yang bisa diurutkan (layar lebar); di HP jadi kartu bertumpuk | Table | Kibo UI https://www.kibo-ui.com/components/table | MIT | hanya ikut bentuknya (header bisa diklik untuk urut, panah naik/turun), karena kodenya butuh TanStack Table dan Jotai (fitur 3) |
+| Pilih issuer di kartu swap (pilih saham dulu, lalu issuer-nya, lengkap dengan isi pool tiap issuer) | Choicebox | Kibo UI https://www.kibo-ui.com/components/choicebox | MIT | hanya ikut bentuknya (kartu radio), ditulis dengan radio bawaan karena kodenya butuh Radix dan shadcn (fitur 4) |
+| Kartu "Every issuer, side by side" kini dari data pool dan daftar resmi | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | dipakai ulang, ditambah bilah porsi tiap issuer (fitur 4) |
+| Status tiap token issuer (Tradable, Look-alike, Paused) di kartu issuer | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | dipakai ulang dari fitur 3 (fitur 4) |
+| Peringatan celah (issuer terkonfirmasi yang belum ada di pool, satu saham di dua feed) dan tanda semua beres | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | kode disalin dan diringkas: tanpa tombol tutup (jadi tanpa Radix/shadcn Button), dua nada warna koi-muda dan riak (fitur 4) |
 
 Komponen yang belum dipakai tapi direncanakan: Animated Beam (Magic UI, MIT) untuk alur USDC → kolam → saham di bagian "cara kerja".
 

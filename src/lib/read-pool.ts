@@ -4,7 +4,7 @@ import type { DemoStock } from "@/lib/demo-data";
 import type { PoolState } from "@/lib/pool";
 
 export const POOL_ABI = parseAbi([
-  "struct StockReserve { address token; bool listed; uint8 tokenDecimals; uint8 feedDecimals; uint256 reserve; uint256 price; bool priceOk; uint256 valueUsdc; }",
+  "struct StockReserve { address token; address feed; bool listed; uint8 tokenDecimals; uint8 feedDecimals; uint256 reserve; uint256 price; bool priceOk; uint256 valueUsdc; }",
   "function poolSnapshot() view returns (uint256 usdcReserve, uint256 feesUsdc, uint256 totalValueUsdc, StockReserve[] items)",
 ]);
 const ERC20_ABI = parseAbi(["function symbol() view returns (string)", "function decimals() view returns (uint8)"]);
@@ -26,17 +26,27 @@ export async function readPool(settings: LiveSettings, known: DemoStock[]): Prom
   const symbols = await Promise.all(
     items.map((i) => client.readContract({ address: i.token as Address, abi: ERC20_ABI, functionName: "symbol" })),
   );
+  // Every issuer token of one stock shares that stock's feed (feature 4), so a token the known list
+  // doesn't name still gets its stock's ticker from another token on the same feed.
+  const knownStock = (symbol: string) => known.find((s) => s.tokens.some((t) => t.symbol === symbol));
+  const feedTicker = new Map<string, string>();
+  items.forEach((item, n) => {
+    const ticker = knownStock(symbols[n])?.ticker;
+    const feed = item.feed.toLowerCase();
+    if (ticker && !feedTicker.has(feed)) feedTicker.set(feed, ticker);
+  });
   return {
     usdcReserve,
     feesUsdc,
     usdcDecimals,
     tokens: items.map((item, n) => {
       const symbol = symbols[n];
-      const stock = known.find((s) => s.tokens.some((t) => t.symbol === symbol));
+      const stock = knownStock(symbol);
       return {
         address: getAddress(item.token),
         symbol,
-        ticker: stock?.ticker ?? symbol,
+        ticker: stock?.ticker ?? feedTicker.get(item.feed.toLowerCase()) ?? symbol,
+        feed: getAddress(item.feed),
         issuer: stock?.tokens.find((t) => t.symbol === symbol)?.issuer ?? "Unknown issuer",
         reserve: item.reserve,
         price: item.price,
