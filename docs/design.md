@@ -68,6 +68,9 @@ Setiap section wajib ambil komponen dari situs komponen, diwarnai ulang ke palet
 | Diagram "One pool, every stock" (USDC ke pool ke 6 token saham) | Animated Beam | Magic UI https://magicui.design/docs/components/animated-beam | MIT | kode disalin, warna garis lumut ke koi (fitur 2) |
 | Cincin porsi USDC di kartu "Pool right now" | Animated Circular Progress Bar | Magic UI https://magicui.design/docs/components/animated-circular-progress-bar | MIT | kode disalin, angka di dalamnya disembunyikan dari pembaca layar (labelnya ada di pembungkus) (fitur 2) |
 | Kartu "Pool right now" | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | dipakai ulang dari kartu issuer (fitur 2) |
+| Status tiap token di "The official list" (Tradable, Being checked, Refused, Look-alike, dll.) | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | kode disalin, warna jadi riak/koi-muda/turun, titik berdenyut hanya kalau gerak tidak dimatikan (fitur 3) |
+| Filter issuer (All issuers / Ondo / xStocks) | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | kode disalin dan diringkas, jadi tombol toggle dengan aria-pressed dan angka jumlah (fitur 3) |
+| Tabel daftar resmi yang bisa diurutkan (layar lebar); di HP jadi kartu bertumpuk | Table | Kibo UI https://www.kibo-ui.com/components/table | MIT | hanya ikut bentuknya (header bisa diklik untuk urut, panah naik/turun), karena kodenya butuh TanStack Table dan Jotai (fitur 3) |
 
 Komponen yang belum dipakai tapi direncanakan: Animated Beam (Magic UI, MIT) untuk alur USDC → kolam → saham di bagian "cara kerja".
 

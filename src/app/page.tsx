@@ -1,5 +1,7 @@
 import { PoolProvider } from "@/components/pool-provider";
 import { PoolSection } from "@/components/pool-section";
+import { RegistryProvider } from "@/components/registry-provider";
+import { StockDirectory } from "@/components/stock-directory";
 import { SwapCard } from "@/components/swap-card";
 import { MagicCard } from "@/components/ui/magic-card";
 import { Marquee } from "@/components/ui/marquee";
@@ -15,9 +17,10 @@ import {
 } from "@/components/ui/ticker";
 import { TokenIcon } from "@/components/token-icon";
 import { DEMO_STOCKS } from "@/lib/demo-data";
-import { readLiveEnv } from "@/lib/env";
+import { missingRegistryKeys, readLiveEnv, readRegistryEnv } from "@/lib/env";
 import { getMode } from "@/lib/get-mode";
 import type { LiveSettings } from "@/lib/read-pool";
+import type { RegistrySettings } from "@/lib/read-registry";
 
 const tokenRows = DEMO_STOCKS.flatMap((stock) =>
   stock.tokens.map((token) => ({ ...token, price: stock.price, change: stock.change24h })),
@@ -34,6 +37,16 @@ export default async function Home() {
           chainId: Number(env.NEXT_PUBLIC_CHAIN_ID),
           pool: env.NEXT_PUBLIC_POOL_ADDRESS!,
           usdc: env.NEXT_PUBLIC_USDC_ADDRESS!,
+        }
+      : null;
+  // The official list is read from Supabase only in live mode, when both of its settings exist.
+  const registryEnv = readRegistryEnv();
+  const registry: RegistrySettings | null =
+    live && missingRegistryKeys(registryEnv).length === 0
+      ? {
+          url: registryEnv.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/+$/, ""),
+          anonKey: registryEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          chainId: live.chainId,
         }
       : null;
   return (
@@ -100,6 +113,7 @@ export default async function Home() {
       </section>
 
       <PoolProvider mode={mode.name} stocks={DEMO_STOCKS} live={live}>
+      <RegistryProvider stocks={DEMO_STOCKS} settings={registry}>
       <section id="swap" className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 pt-16 md:grid-cols-[1fr_440px]">
         <div className="md:pt-6">
           <h2 className="text-[26px] font-semibold tracking-tight">Swap at the feed price</h2>
@@ -126,6 +140,8 @@ export default async function Home() {
       </section>
 
       <PoolSection symbols={tokenRows.map((t) => t.symbol)} />
+      <StockDirectory />
+      </RegistryProvider>
       </PoolProvider>
 
       <section className="mx-auto max-w-[1120px] px-5 py-16">

@@ -7,6 +7,7 @@
 import { ArrowDownUp, Check } from "lucide-react";
 import { useMemo, useState } from "react";
 import { usePool } from "@/components/pool-provider";
+import { useRegistry } from "@/components/registry-provider";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { TokenIcon } from "@/components/token-icon";
 import type { DemoStock } from "@/lib/demo-data";
@@ -32,13 +33,36 @@ type Token = { symbol: string; issuer: string; ticker: string; price: bigint };
 type Receipt = { paid: string; got: string; fee: string };
 
 export function SwapCard({ stocks, mode }: { stocks: DemoStock[]; mode: ModeName }) {
+  const registry = useRegistry();
+  const allowed = registry?.tradable ?? null;
   const tokens: Token[] = useMemo(
     () =>
-      stocks.flatMap((s) =>
-        s.tokens.map((t) => ({ symbol: t.symbol, issuer: t.issuer, ticker: s.ticker, price: priceToFeed(s.price) })),
-      ),
-    [stocks],
+      stocks
+        .flatMap((s) =>
+          s.tokens.map((t) => ({ symbol: t.symbol, issuer: t.issuer, ticker: s.ticker, price: priceToFeed(s.price) })),
+        )
+        // Only tokens the official list confirms at the pool's address are offered (feature 3).
+        .filter((t) => !allowed || allowed.has(t.symbol)),
+    [stocks, allowed],
   );
+  if (tokens.length === 0) return <NoTokens waiting={registry?.status === "loading"} />;
+  return <SwapCardBody tokens={tokens} mode={mode} />;
+}
+
+function NoTokens({ waiting }: { waiting: boolean }) {
+  return (
+    <div className="w-full max-w-[440px] rounded-[24px] border border-garis bg-permukaan p-6 text-[15px]">
+      <h2 className="text-[17px] font-semibold">Swap</h2>
+      <p className="mt-2 text-tinta-lembut" role="status">
+        {waiting
+          ? "Checking the official stock list…"
+          : "No confirmed stock token is tradable right now. The official list and the pool have to agree on a token before it can be swapped."}
+      </p>
+    </div>
+  );
+}
+
+function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
   const [buying, setBuying] = useState(true);
   const [symbol, setSymbol] = useState(tokens[0]?.symbol ?? "");
   const [amountText, setAmountText] = useState("");
