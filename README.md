@@ -95,8 +95,30 @@ Anyone can put USDC or a listed stock token into the one shared pool and get poo
 On the page, "Add liquidity, share the fees" shows the deposit and withdrawal with the fee, the
 shares you'd get and what you'd get back. Demo mode uses a sample wallet of 10,000 USDC that the
 swap card shares, so a stock you bought can be added too. Live mode reads the shares that exist and
-the value per share from the contract; adding and withdrawing there need a connected wallet, which
-is the next feature.
+the value per share from the contract; adding and withdrawing go through your connected wallet
+(see below).
+
+## Connect a wallet
+
+The "Connect wallet" button in the header (and on the swap and liquidity cards) opens the wallet
+picker.
+
+- **Live mode:** connects MetaMask or any browser wallet through wagmi and viem. The site asks the
+  wallet to move to the site's chain (`NEXT_PUBLIC_CHAIN_ID`) and shows "Wrong network" with a
+  switch button if the wallet moves away. The wallet signs every transaction itself; Balong never
+  sees a private key and needs no new setting.
+- **Swap, add and withdraw** send real transactions: the pool is allowed to take the exact amount
+  first (one `approve`, only when the allowance is short), then the call goes with a 0.5% minimum
+  and a 20-minute deadline. Each call is simulated first, so the pool's own refusal (old price,
+  slippage, not enough liquidity) shows in plain words before the wallet opens. Balances are read
+  from the chain and refresh after every transaction; on Sepolia the receipt links to Etherscan.
+- **Demo mode:** a sample wallet with made-up funds is connected from the start. It can be
+  disconnected and connected again from the header menu to try the flow; the browser wallet option
+  is shown but only works in live mode.
+
+Test tokens only: the testnet deploy mints its test USDC and stock tokens to the deployer, so a new
+wallet needs test tokens sent to it before it can swap. WalletConnect (phone wallets) is not added
+because it needs a project id key.
 
 ## Official stock list (Supabase)
 

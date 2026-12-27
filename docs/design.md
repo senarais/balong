@@ -88,6 +88,9 @@ Setiap section wajib ambil komponen dari situs komponen, diwarnai ulang ke palet
 | Kartu "Your position" dengan nilai yang beranimasi | Magic Card + Number Ticker | Magic UI https://magicui.design/docs/components/magic-card , https://magicui.design/docs/components/number-ticker | MIT | dipakai ulang (fitur 6) |
 | Riwayat "Your activity (this visit)" | Animated List | Magic UI https://magicui.design/docs/components/animated-list | MIT | kode disalin, jadi ul/li, yang terbaru di atas, semua langsung tampil kalau gerak dikurangi (fitur 6) |
 | Garis cahaya di kartu likuiditas saat memproses | Border Beam | Magic UI https://magicui.design/docs/components/border-beam | MIT | dipakai ulang (fitur 6) |
+| Tombol "Connect wallet" dan dialog pilih wallet (daftar wallet dengan ikon, animasi masuk, catatan keamanan di bawah) | Connect Wallet Modal | 21st.dev (Ravi Katiyar) https://21st.dev/community/components/ravikatiyar162/connect-wallet-modal | tidak jelas (kode perlu akun) | hanya ikut bentuknya, ditulis sendiri dengan motion/react; warna lumut/koi, di HP dialog muncul dari bawah (fitur 7) |
+| Chip alamat wallet di header dengan menu (salin alamat, pindah jaringan, putuskan) | Chain Selector | GizmoLab UI https://ui.gizmolab.io/components/chain-selector | tidak jelas | hanya ikut bentuknya seperti chip jaringan di sebelahnya; titik warna dari alamat; jadi "Wrong network" warna koi kalau jaringan salah (fitur 7) |
+| Garis cahaya di kartu swap dan likuiditas selama wallet memproses | Border Beam | Magic UI https://magicui.design/docs/components/border-beam | MIT | dipakai ulang, teks langkah wallet ("Allow the pool…", "Confirm…") tampil di bawah tombol (fitur 7) |
 
 Komponen yang belum dipakai tapi direncanakan: Animated Beam (Magic UI, MIT) untuk alur USDC → kolam → saham di bagian "cara kerja".
 

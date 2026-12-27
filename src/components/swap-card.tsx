@@ -6,17 +6,19 @@
 // The beam while a swap runs is Magic UI "Border Beam" (MIT).
 // The issuer picker follows the form of Kibo UI "Choicebox" (MIT) https://www.kibo-ui.com/components/choicebox
 // (card-style radio options; rebuilt with native radios because Kibo's needs Radix and shadcn).
-import { ArrowDownUp, Check } from "lucide-react";
+import { ArrowDownUp, Check, ExternalLink } from "lucide-react";
 import { useMemo, useState } from "react";
 import { usePool } from "@/components/pool-provider";
 import { useRegistry } from "@/components/registry-provider";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { TokenIcon } from "@/components/token-icon";
+import { useWallet } from "@/components/wallet-provider";
 import type { DemoStock } from "@/lib/demo-data";
 import type { ModeName } from "@/lib/mode";
 import { availableOut } from "@/lib/pool";
 import { chainNow, feedsFromPool, formatAge, freshness, toDollars } from "@/lib/prices";
 import {
+  FEED_DECIMALS,
   STOCK_DECIMALS,
   USDC_DECIMALS,
   formatAmount,
@@ -28,13 +30,13 @@ import {
 } from "@/lib/quote";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
+import { SLIPPAGE_BPS } from "@/lib/wallet";
 
-const SLIPPAGE_BPS = 50n; // 0.5%
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const START_USDC = 10_000n * 10n ** BigInt(USDC_DECIMALS); // same as the page's sample wallet
 
 type Token = { symbol: string; issuer: string; ticker: string; name: string; price: bigint };
-type Receipt = { paid: string; got: string; fee: string };
+type Receipt = { paid: string; got: string; fee: string; explorer: string | null; simulated: boolean };
 
 export function SwapCard({ stocks, mode }: { stocks: DemoStock[]; mode: ModeName }) {
   const registry = useRegistry();
@@ -80,10 +82,14 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
   const [ownBalances, setOwnBalances] = useState<Record<string, bigint>>({ USDC: START_USDC });
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const shared = usePool();
+  const wallet = useWallet();
   const poolState = shared?.pool.status === "ready" ? shared.pool.state : null;
-  // Feature 6: one sample wallet for the whole page, shared with the liquidity card.
-  const balances = shared?.wallet ?? ownBalances;
+  const isDemo = mode === "contoh";
+  // Feature 7: the connected wallet's balances. Demo mode's sample wallet is the page's shared
+  // wallet (feature 6); without a wallet on the page (tests) the card keeps its own.
+  const balances = wallet ? (wallet.balances ?? {}) : (shared?.wallet ?? ownBalances);
   const now = useNow();
 
   const token = tokens.find((t) => t.symbol === symbol) ?? tokens[0];
@@ -98,30 +104,46 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
     setSymbol(next);
     if (!buying) setAmountText("");
     setReceipt(null);
+    setError(null);
   }
   const inSymbol = buying ? "USDC" : token.symbol;
   const outSymbol = buying ? token.symbol : "USDC";
-  const inDecimals = buying ? USDC_DECIMALS : STOCK_DECIMALS;
-  const outDecimals = buying ? STOCK_DECIMALS : USDC_DECIMALS;
-
   // Feature 5: the price is the feed's latest price as the pool reads it. Without a pool (tests,
   // nothing to read yet) it falls back to the stock's sample price.
   const poolToken = poolState?.tokens.find((t) => t.symbol === token.symbol) ?? null;
+  // Decimals come from the pool itself where it is known, never assumed (USDC has 6, stocks 18).
+  const usdcDecimals = poolState?.usdcDecimals ?? USDC_DECIMALS;
+  const stockDecimals = poolToken?.tokenDecimals ?? STOCK_DECIMALS;
+  const decimals = { usdcDecimals, stockDecimals, feedDecimals: poolToken?.feedDecimals ?? FEED_DECIMALS };
+  const inDecimals = buying ? usdcDecimals : stockDecimals;
+  const outDecimals = buying ? stockDecimals : usdcDecimals;
   const price = poolToken ? (poolToken.listed && poolToken.priceOk ? poolToken.price : 0n) : token.price;
   const feed = poolToken && poolState ? feedsFromPool(poolState, []).find((f) => f.tokens.includes(token.symbol)) : null;
   const fresh = poolToken && now !== null ? freshness(poolToken.updatedAt, poolToken.answer, poolToken.maxPriceAge, poolState ? chainNow(poolState, now) : now) : null;
   const priceStopped = poolToken !== null && price === 0n;
 
   const amountIn = parseAmount(amountText, inDecimals);
-  const quote = amountIn && price > 0n ? (buying ? quoteUsdcToStock(amountIn, price) : quoteStockToUsdc(amountIn, price)) : null;
+  const quote =
+    amountIn && price > 0n
+      ? buying
+        ? quoteUsdcToStock(amountIn, price, decimals)
+        : quoteStockToUsdc(amountIn, price, decimals)
+      : null;
   const balanceIn = balances[inSymbol] ?? 0n;
-  const isDemo = mode === "contoh";
+  const connected = !wallet || (wallet.status === "connected" && wallet.balances !== null);
+  // Balances are only known while a wallet is connected on the right network.
+  const showBalance = (units: bigint, d: number, sym: string) => (connected ? `${formatAmount(units, d, 4)} ${sym}` : "-");
 
+  // `action` replaces the swap with a wallet step (connect or switch network) when one is needed.
   let problem: string | null = null;
+  let action: { label: string; run: () => void } | null = null;
   // A stopped price comes first, also in live mode: it is the pool's own reason to refuse.
   if (priceStopped)
     problem = poolToken?.listed === false ? `${token.symbol} is paused in the pool` : `${token.ticker} price too old, swaps paused`;
-  else if (!isDemo) problem = "Wallet connection comes next";
+  else if (!isDemo && !wallet) problem = "Connect a wallet";
+  else if (wallet && wallet.status !== "connected") action = { label: "Connect wallet", run: wallet.openPicker };
+  else if (wallet?.wrongChain) action = { label: `Switch to ${wallet.chainName}`, run: () => void wallet.switchChain() };
+  else if (!connected) problem = "Reading your wallet…";
   else if (amountText !== "" && amountIn === null) problem = "Enter a valid amount";
   else if (!amountIn) problem = "Enter an amount";
   else if (amountIn > balanceIn) problem = `Not enough ${inSymbol}`;
@@ -133,12 +155,37 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
     setBuying((b) => !b);
     setAmountText("");
     setReceipt(null);
+    setError(null);
+  }
+
+  async function swapLive(amount: bigint, expected: bigint, fee: bigint) {
+    if (!wallet || !poolToken) return;
+    setBusy(true);
+    setReceipt(null);
+    setError(null);
+    try {
+      const done = await wallet.swap({ buying, token: poolToken.address, amountIn: amount, minOut: minOut(expected, SLIPPAGE_BPS) });
+      setReceipt({
+        paid: `${formatAmount(amount, inDecimals, 4)} ${inSymbol}`,
+        got: `${formatAmount(done.amountOut, outDecimals, 6)} ${outSymbol}`,
+        fee: `${formatAmount(fee, usdcDecimals, 4)} USDC`,
+        explorer: done.explorer,
+        simulated: false,
+      });
+      setAmountText("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   function swap() {
     if (problem || !amountIn || !quote) return;
+    if (!isDemo) return void swapLive(amountIn, quote.amountOut, quote.feeUsdc);
     setBusy(true);
     setReceipt(null);
+    setError(null);
     // Demo mode: no chain call, the same math as the contract runs locally, and the swap is booked
     // into the one shared pool that the pool view shows.
     window.setTimeout(() => {
@@ -155,6 +202,8 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
         paid: `${formatAmount(amountIn, inDecimals, 4)} ${inSymbol}`,
         got: `${formatAmount(quote.amountOut, outDecimals, 6)} ${outSymbol}`,
         fee: `${formatAmount(quote.feeUsdc, USDC_DECIMALS, 4)} USDC`,
+        explorer: null,
+        simulated: true,
       });
       setAmountText("");
       setBusy(false);
@@ -179,8 +228,8 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
 
       <AmountBox
         label="You pay"
-        balance={`${formatAmount(balanceIn, inDecimals, 4)} ${inSymbol}`}
-        onMax={() => setAmountText(formatAmount(balanceIn, inDecimals, inDecimals).replaceAll(",", ""))}
+        balance={showBalance(balanceIn, inDecimals, inSymbol)}
+        onMax={connected ? () => setAmountText(formatAmount(balanceIn, inDecimals, inDecimals).replaceAll(",", "")) : undefined}
       >
         <input
           aria-label={`Amount of ${inSymbol} to pay`}
@@ -190,6 +239,7 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
           onChange={(e) => {
             setAmountText(e.target.value.replace(",", "."));
             setReceipt(null);
+            setError(null);
           }}
           className="angka w-full min-w-0 bg-transparent text-[32px] leading-none font-medium outline-none focus-visible:outline-none placeholder:text-tinta-lembut/50"
         />
@@ -207,7 +257,7 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
         </button>
       </div>
 
-      <AmountBox label="You receive" balance={`${formatAmount(balances[outSymbol] ?? 0n, outDecimals, 4)} ${outSymbol}`}>
+      <AmountBox label="You receive" balance={showBalance(balances[outSymbol] ?? 0n, outDecimals, outSymbol)}>
         <output aria-live="polite" className="angka w-full min-w-0 truncate text-[32px] leading-none font-medium">
           {quote ? formatAmount(quote.amountOut, outDecimals, buying ? 6 : 2) : <span className="text-tinta-lembut/50">0</span>}
         </output>
@@ -221,6 +271,7 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
         onChange={pickIssuer}
         buying={buying}
         depth={(t) => (poolState ? (poolState.tokens.find((p) => p.symbol === t)?.reserve ?? 0n) : null)}
+        decimals={stockDecimals}
         needed={buying && quote ? quote.amountOut : null}
       />
 
@@ -241,7 +292,7 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
           />
         )}
         <Row term="Issuer" value={token.issuer} />
-        <Row term="Pool fee (0.3%)" value={quote ? `${formatAmount(quote.feeUsdc, USDC_DECIMALS, 4)} USDC` : "0 USDC"} />
+        <Row term="Pool fee (0.3%)" value={quote ? `${formatAmount(quote.feeUsdc, usdcDecimals, 4)} USDC` : "0 USDC"} />
         <Row
           term="Minimum received"
           value={quote ? `${formatAmount(minOut(quote.amountOut, SLIPPAGE_BPS), outDecimals, buying ? 6 : 2)} ${outSymbol}` : "-"}
@@ -250,25 +301,41 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
 
       <button
         type="button"
-        onClick={swap}
-        disabled={Boolean(problem) || busy}
+        onClick={action ? action.run : swap}
+        disabled={!action && (Boolean(problem) || busy)}
         className="mt-4 h-[52px] w-full cursor-pointer rounded-[14px] bg-lumut text-[17px] font-semibold text-white transition hover:bg-lumut-tua disabled:cursor-not-allowed disabled:bg-riak disabled:text-tinta-lembut"
       >
-        {busy ? "Swapping…" : (problem ?? (isDemo ? "Swap (demo)" : "Swap"))}
+        {busy ? "Swapping…" : (action?.label ?? problem ?? (isDemo ? "Swap (demo)" : "Swap"))}
       </button>
 
+      {busy && wallet?.step && (
+        <p role="status" className="mt-3 px-2 text-[13px] text-tinta-lembut">
+          {wallet.step}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 rounded-[12px] bg-turun/10 px-3 py-2 text-[13px] text-turun">
+          {error}
+        </p>
+      )}
       {receipt && (
         <div role="status" className="mt-3 flex gap-3 rounded-[16px] bg-riak/60 p-3 text-[13px]">
           <Check className="mt-0.5 size-4 shrink-0 text-lumut" aria-hidden="true" />
           <p>
-            <span className="font-semibold">Simulated swap done.</span> Paid {receipt.paid}, received {receipt.got}. Fee{" "}
-            {receipt.fee} stays in the pool.
+            <span className="font-semibold">{receipt.simulated ? "Simulated swap done." : "Swap done."}</span> Paid{" "}
+            {receipt.paid}, received {receipt.got}. Fee {receipt.fee} stays in the pool.
+            {receipt.explorer && (
+              <a href={receipt.explorer} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 font-medium text-lumut hover:underline">
+                View on Etherscan
+                <ExternalLink aria-hidden="true" className="size-3" />
+              </a>
+            )}
           </p>
         </div>
       )}
-      {!isDemo && (
+      {!isDemo && wallet?.status === "connected" && !wallet.wrongChain && (
         <p className="mt-3 px-2 text-[13px] text-tinta-lembut">
-          Live swaps need a connected wallet, which is the next feature. Demo mode lets you try it now.
+          Your wallet asks you to approve the token once, then to confirm the swap. Test tokens only.
         </p>
       )}
     </div>
@@ -353,6 +420,7 @@ function IssuerPicker({
   onChange,
   buying,
   depth,
+  decimals,
   needed,
 }: {
   ticker: string;
@@ -362,6 +430,7 @@ function IssuerPicker({
   buying: boolean;
   /** Token units the pool holds, or null when the pool isn't known. */
   depth: (symbol: string) => bigint | null;
+  decimals: number;
   /** Buying: how many tokens the quote needs from the pool. */
   needed: bigint | null;
 }) {
@@ -388,7 +457,7 @@ function IssuerPicker({
                 <span className="block font-medium">{t.symbol}</span>
                 <span className="block text-[13px] text-tinta-lembut">{t.issuer}</span>
                 <span className={cn("angka mt-1 block text-[12px]", short ? "text-turun" : "text-tinta-lembut")}>
-                  {d === null ? "Pool depth unknown" : short ? `Pool has only ${formatAmount(d, STOCK_DECIMALS, 2)}` : `In pool ${formatAmount(d, STOCK_DECIMALS, 2)}`}
+                  {d === null ? "Pool depth unknown" : short ? `Pool has only ${formatAmount(d, decimals, 2)}` : `In pool ${formatAmount(d, decimals, 2)}`}
                 </span>
               </span>
               <input

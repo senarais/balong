@@ -1,6 +1,5 @@
 import { IssuerCompare } from "@/components/issuer-compare";
 import { LiquiditySection } from "@/components/liquidity-section";
-import { PoolProvider } from "@/components/pool-provider";
 import { PoolSection } from "@/components/pool-section";
 import { PriceBoard } from "@/components/price-board";
 import { PriceRibbon } from "@/components/price-ribbon";
@@ -12,28 +11,17 @@ import { OrbitingCircles } from "@/components/ui/orbiting-circles";
 import { Ripple } from "@/components/ui/ripple";
 import { TokenIcon } from "@/components/token-icon";
 import { DEMO_STOCKS } from "@/lib/demo-data";
-import { missingRegistryKeys, readLiveEnv, readRegistryEnv } from "@/lib/env";
+import { missingRegistryKeys, readRegistryEnv } from "@/lib/env";
 import { getMode } from "@/lib/get-mode";
-import type { LiveSettings } from "@/lib/read-pool";
+import { liveSettings } from "@/lib/live-settings";
 import type { RegistrySettings } from "@/lib/read-registry";
 
 const tokenRows = DEMO_STOCKS.flatMap((stock) => stock.tokens.map((token) => ({ ...token })));
-/** Demo mode: a new sample price round every 10 seconds (feature 5). */
-const DEMO_TICK_MS = 10_000;
 
 export default async function Home() {
   const mode = await getMode();
   const issuers = new Set(tokenRows.map((t) => t.issuer)).size;
-  const env = readLiveEnv();
-  const live: LiveSettings | null =
-    mode.name === "asli"
-      ? {
-          rpcUrl: env.NEXT_PUBLIC_RPC_URL!,
-          chainId: Number(env.NEXT_PUBLIC_CHAIN_ID),
-          pool: env.NEXT_PUBLIC_POOL_ADDRESS!,
-          usdc: env.NEXT_PUBLIC_USDC_ADDRESS!,
-        }
-      : null;
+  const live = liveSettings(mode);
   // The official list is read from Supabase only in live mode, when both of its settings exist.
   const registryEnv = readRegistryEnv();
   const registry: RegistrySettings | null =
@@ -94,7 +82,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <PoolProvider mode={mode.name} stocks={DEMO_STOCKS} live={live} demoTickMs={DEMO_TICK_MS}>
       <PriceRibbon stocks={DEMO_STOCKS} />
 
       <RegistryProvider stocks={DEMO_STOCKS} settings={registry}>
@@ -129,7 +116,6 @@ export default async function Home() {
       <StockDirectory />
       <IssuerCompare stocks={DEMO_STOCKS} />
       </RegistryProvider>
-      </PoolProvider>
 
     </>
   );
