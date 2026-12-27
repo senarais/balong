@@ -56,6 +56,13 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
         bool priceOk;
         /// @dev reserve x price in USDC units, before any fee (0 when `priceOk` is false).
         uint256 valueUsdc;
+        /// @dev How old the feed's price may be before swaps of this token stop (seconds).
+        uint32 maxPriceAge;
+        /// @dev The feed's latest round, as read, even when it is too old to swap on, so the site can
+        /// show the last price and when it came. All three are 0 when the feed can't be read at all.
+        uint80 feedRound;
+        int256 feedAnswer;
+        uint256 feedUpdatedAt;
     }
 
     IERC20 public immutable usdc;
@@ -173,9 +180,13 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
                 reserve: reserveOf[token],
                 price: 0,
                 priceOk: false,
-                valueUsdc: 0
+                valueUsdc: 0,
+                maxPriceAge: s.maxPriceAge,
+                feedRound: 0,
+                feedAnswer: 0,
+                feedUpdatedAt: 0
             });
-            (row.priceOk, row.price) = _tryPrice(s);
+            (row.priceOk, row.price, row.feedRound, row.feedAnswer, row.feedUpdatedAt) = _readFeed(s);
             if (row.priceOk) {
                 row.valueUsdc = _usdcValue(s, row.reserve, row.price);
                 totalValueUsdc += row.valueUsdc;
@@ -293,15 +304,21 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
 
     // ----- Internal -----
 
-    /// @dev Same checks as `priceOf`, but reports a bad feed instead of reverting.
-    function _tryPrice(Stock memory s) private view returns (bool ok, uint256 price) {
-        try s.feed.latestRoundData() returns (uint80, int256 answer, uint256, uint256 updatedAt, uint80) {
-            if (answer <= 0 || updatedAt == 0 || updatedAt > block.timestamp) return (false, 0);
-            if (block.timestamp - updatedAt > s.maxPriceAge) return (false, 0);
-            return (true, uint256(answer));
+    /// @dev Same checks as `priceOf`, but reports a bad feed instead of reverting. Also returns the raw
+    /// latest round (round id, answer, updated at), even when the price can't be used.
+    function _readFeed(Stock memory s)
+        private
+        view
+        returns (bool ok, uint256 price, uint80 round, int256 answer, uint256 updatedAt)
+    {
+        try s.feed.latestRoundData() returns (uint80 r, int256 a, uint256, uint256 u, uint80) {
+            (round, answer, updatedAt) = (r, a, u);
         } catch {
-            return (false, 0);
+            return (false, 0, 0, 0, 0);
         }
+        if (answer <= 0 || updatedAt == 0 || updatedAt > block.timestamp) return (false, 0, round, answer, updatedAt);
+        if (block.timestamp - updatedAt > s.maxPriceAge) return (false, 0, round, answer, updatedAt);
+        return (true, uint256(answer), round, answer, updatedAt);
     }
 
     function _usdcValue(Stock memory s, uint256 amount, uint256 price) private view returns (uint256) {

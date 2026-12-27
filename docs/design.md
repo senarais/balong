@@ -75,6 +75,13 @@ Setiap section wajib ambil komponen dari situs komponen, diwarnai ulang ke palet
 | Kartu "Every issuer, side by side" kini dari data pool dan daftar resmi | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | dipakai ulang, ditambah bilah porsi tiap issuer (fitur 4) |
 | Status tiap token issuer (Tradable, Look-alike, Paused) di kartu issuer | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | dipakai ulang dari fitur 3 (fitur 4) |
 | Peringatan celah (issuer terkonfirmasi yang belum ada di pool, satu saham di dua feed) dan tanda semua beres | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | kode disalin dan diringkas: tanpa tombol tutup (jadi tanpa Radix/shadcn Button), dua nada warna koi-muda dan riak (fitur 4) |
+| Bagian "Latest prices": satu kartu per saham, harga terakhir dari feed | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | dipakai ulang; isi kartu: label status, harga, grafik kecil, umur harga (fitur 5) |
+| Angka harga yang berhitung ke nilai baru tiap ronde | Number Ticker | Magic UI https://magicui.design/docs/components/number-ticker | MIT | dipakai ulang, mulai dari harga pertama supaya tidak berhitung dari 0 (fitur 5) |
+| Panah naik/turun persen perubahan di kartu harga dan pita | Ticker (bagian price change) | Kibo UI https://www.kibo-ui.com/components/ticker | MIT | dipakai ulang dari pita harga (fitur 5) |
+| Label Fresh / Getting old / Too old / No price | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | dipakai ulang (fitur 5) |
+| Peringatan harga terlalu tua, swap dijeda | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | dipakai ulang, nada koi-muda (fitur 5) |
+| Grafik kecil harga dan bilah umur harga | (bukan dari situs komponen) | buatan sendiri | - | SVG/HTML polos dengan warna palet, karena situs-situs di atas tidak punya sparkline tanpa library grafik tambahan; dicatat terus terang (fitur 5) |
+| Pita harga berjalan kini membaca harga feed dari pool | Marquee + Ticker | Magic UI / Kibo UI (link di atas) | MIT | dipakai ulang, angkanya sekarang dari feed, bukan angka tetap (fitur 5) |
 
 Komponen yang belum dipakai tapi direncanakan: Animated Beam (Magic UI, MIT) untuk alur USDC → kolam → saham di bagian "cara kerja".
 

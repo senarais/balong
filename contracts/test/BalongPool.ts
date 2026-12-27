@@ -393,3 +393,88 @@ describe("BalongPool: many issuers for one stock", async () => {
     );
   });
 });
+
+describe("BalongPool: latest price from the price feed", async () => {
+  const { viem, networkHelpers } = await network.create();
+  const [owner] = await viem.getWalletClients();
+  const HOUR = 60n * 60n;
+
+  async function setup() {
+    const usdc = await viem.deployContract("MockERC20", ["USD Coin (test)", "USDC", 6]);
+    const nvdaOn = await viem.deployContract("MockERC20", ["NVIDIA (Ondo, test)", "NVDAon", 18]);
+    const feed = await viem.deployContract("MockAggregator", [8, "NVDA / USD (mock)", PRICE_NVDA]);
+    const feedAt = BigInt(await networkHelpers.time.latest()); // the block that set round 1
+    const pool = await viem.deployContract("BalongPool", [usdc.address, owner.account.address]);
+    await pool.write.listStock([nvdaOn.address, feed.address, Number(HOUR)]);
+    return { nvdaOn, feed, pool, feedAt };
+  }
+
+  it("shows the feed's latest round, its time and the age limit in the snapshot", async () => {
+    const { feed, pool, feedAt: firstAt } = await setup();
+    let [, , , items] = await pool.read.poolSnapshot();
+    assert.equal(items[0].maxPriceAge, Number(HOUR));
+    assert.equal(items[0].feedRound, 1n);
+    assert.equal(items[0].feedAnswer, PRICE_NVDA);
+    assert.equal(items[0].feedUpdatedAt, firstAt);
+
+    await networkHelpers.time.increase(60n);
+    await feed.write.setAnswer([183_00_000_000n]);
+    const secondAt = BigInt(await networkHelpers.time.latest());
+    [, , , items] = await pool.read.poolSnapshot();
+    assert.equal(items[0].feedRound, 2n);
+    assert.equal(items[0].feedAnswer, 183_00_000_000n);
+    assert.equal(items[0].price, 183_00_000_000n);
+    assert.equal(items[0].feedUpdatedAt, secondAt);
+  });
+
+  it("still reports the last price and its time when it is too old to swap on", async () => {
+    const { feed, pool, feedAt: at } = await setup();
+    await networkHelpers.time.increase(HOUR + 1n);
+    const [, , , items] = await pool.read.poolSnapshot();
+    assert.equal(items[0].priceOk, false);
+    assert.equal(items[0].price, 0n);
+    assert.equal(items[0].feedAnswer, PRICE_NVDA);
+    assert.equal(items[0].feedUpdatedAt, at);
+    assert.equal(items[0].feedRound, 1n);
+    // A new round makes it usable again.
+    await feed.write.setAnswer([PRICE_NVDA]);
+    const [, , , fresh] = await pool.read.poolSnapshot();
+    assert.equal(fresh[0].priceOk, true);
+    assert.equal(fresh[0].feedRound, 2n);
+  });
+
+  it("reports zeros when the feed can't be read at all", async () => {
+    const usdc = await viem.deployContract("MockERC20", ["USD Coin (test)", "USDC", 6]);
+    const token = await viem.deployContract("MockERC20", ["NVIDIA (Ondo, test)", "NVDAon", 18]);
+    const feed = await viem.deployContract("MockAggregator", [8, "NVDA / USD (mock)", PRICE_NVDA]);
+    const pool = await viem.deployContract("BalongPool", [usdc.address, owner.account.address]);
+    await pool.write.listStock([token.address, feed.address, Number(HOUR)]);
+    // A feed that answers decimals() (so it can be listed) but fails every price read.
+    const broken = await viem.deployContract("BrokenFeed", []);
+    const token2 = await viem.deployContract("MockERC20", ["Tesla (Ondo, test)", "TSLAon", 18]);
+    await pool.write.listStock([token2.address, broken.address, Number(HOUR)]);
+    const [, , , items] = await pool.read.poolSnapshot();
+    assert.equal(items[1].priceOk, false);
+    assert.equal(items[1].feedRound, 0n);
+    assert.equal(items[1].feedAnswer, 0n);
+    assert.equal(items[1].feedUpdatedAt, 0n);
+  });
+
+  it("keeps every round, so the price history can be read like a real Chainlink feed", async () => {
+    const { feed } = await setup();
+    await networkHelpers.time.increase(30n);
+    await feed.write.setAnswer([181_00_000_000n]);
+    await networkHelpers.time.increase(30n);
+    await feed.write.setAnswer([184_50_000_000n]);
+    const latest = await feed.read.latestRoundData();
+    assert.equal(latest[0], 3n);
+    assert.equal(latest[1], 184_50_000_000n);
+    const r1 = await feed.read.getRoundData([1n]);
+    const r2 = await feed.read.getRoundData([2n]);
+    assert.equal(r1[1], PRICE_NVDA);
+    assert.equal(r2[1], 181_00_000_000n);
+    assert.ok(r2[3] > r1[3]);
+    await viem.assertions.revertWithCustomError(feed.read.getRoundData([4n]), feed, "NoDataPresent");
+    await viem.assertions.revertWithCustomError(feed.read.getRoundData([0n]), feed, "NoDataPresent");
+  });
+});

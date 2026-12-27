@@ -1,20 +1,14 @@
 import { IssuerCompare } from "@/components/issuer-compare";
 import { PoolProvider } from "@/components/pool-provider";
 import { PoolSection } from "@/components/pool-section";
+import { PriceBoard } from "@/components/price-board";
+import { PriceRibbon } from "@/components/price-ribbon";
 import { RegistryProvider } from "@/components/registry-provider";
 import { StockDirectory } from "@/components/stock-directory";
 import { SwapCard } from "@/components/swap-card";
-import { Marquee } from "@/components/ui/marquee";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { OrbitingCircles } from "@/components/ui/orbiting-circles";
 import { Ripple } from "@/components/ui/ripple";
-import {
-  Ticker,
-  TickerIcon,
-  TickerPrice,
-  TickerPriceChange,
-  TickerSymbol,
-} from "@/components/ui/ticker";
 import { TokenIcon } from "@/components/token-icon";
 import { DEMO_STOCKS } from "@/lib/demo-data";
 import { missingRegistryKeys, readLiveEnv, readRegistryEnv } from "@/lib/env";
@@ -22,9 +16,9 @@ import { getMode } from "@/lib/get-mode";
 import type { LiveSettings } from "@/lib/read-pool";
 import type { RegistrySettings } from "@/lib/read-registry";
 
-const tokenRows = DEMO_STOCKS.flatMap((stock) =>
-  stock.tokens.map((token) => ({ ...token, price: stock.price, change: stock.change24h })),
-);
+const tokenRows = DEMO_STOCKS.flatMap((stock) => stock.tokens.map((token) => ({ ...token })));
+/** Demo mode: a new sample price round every 10 seconds (feature 5). */
+const DEMO_TICK_MS = 10_000;
 
 export default async function Home() {
   const mode = await getMode();
@@ -99,20 +93,9 @@ export default async function Home() {
         </div>
       </section>
 
-      <section aria-label="Prices" className="border-b border-garis bg-permukaan py-3">
-        <Marquee pauseOnHover className="[--duration:36s] [--gap:2.5rem]">
-          {tokenRows.map((t) => (
-            <Ticker key={t.symbol}>
-              <TickerIcon symbol={t.symbol} />
-              <TickerSymbol symbol={t.symbol} />
-              <TickerPrice price={t.price} />
-              <TickerPriceChange change={t.change} />
-            </Ticker>
-          ))}
-        </Marquee>
-      </section>
+      <PoolProvider mode={mode.name} stocks={DEMO_STOCKS} live={live} demoTickMs={DEMO_TICK_MS}>
+      <PriceRibbon stocks={DEMO_STOCKS} />
 
-      <PoolProvider mode={mode.name} stocks={DEMO_STOCKS} live={live}>
       <RegistryProvider stocks={DEMO_STOCKS} settings={registry}>
       <section id="swap" className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 pt-16 md:grid-cols-[1fr_440px]">
         <div className="md:pt-6">
@@ -139,6 +122,7 @@ export default async function Home() {
         <SwapCard stocks={DEMO_STOCKS} mode={mode.name} />
       </section>
 
+      <PriceBoard stocks={DEMO_STOCKS} />
       <PoolSection symbols={tokenRows.map((t) => t.symbol)} />
       <StockDirectory />
       <IssuerCompare stocks={DEMO_STOCKS} />

@@ -54,6 +54,26 @@ together:
 - "Every issuer, side by side" groups the pool by feed, shows each issuer's share of the stock, and
   warns about a confirmed issuer the pool doesn't hold yet, a look-alike, or one stock on two feeds.
 
+## Latest stock prices
+
+Every stock has one price feed (Chainlink's `AggregatorV3Interface`, or a mock with the same
+functions on testnets). The page shows each feed's latest price, the last rounds as a small chart,
+how old the price is, and how long until the pool would stop swapping on it (`maxPriceAge`).
+
+- `poolSnapshot()` now also returns each feed's raw round, answer and update time, even when the
+  price is too old, so the page can show *why* swaps stopped. A feed that reverts reads as zeros.
+- Live mode reads the pool again every 30 seconds while the tab is open, plus the feed's
+  `description()` and up to 12 earlier rounds (`getRoundData`). Ages are counted on the chain's
+  clock (latest block), like the pool does. A failed re-read keeps the last numbers and says so.
+- The swap card prices from the same feed and stops with "price too old, swaps paused" when the
+  pool would refuse.
+- Demo mode moves the sample feeds a little every 10 seconds. "Try an old price" makes one feed
+  too old so you can see the swap stop. `?prices=paused` keeps the sample prices still.
+
+On Sepolia the mock feeds only change when someone calls `setAnswer`, so after 7 days their
+prices count as too old and swaps stop. A small script that posts new test prices is not part of
+this change yet.
+
 ## Official stock list (Supabase)
 
 The pool only offers a token when the official list confirms it at the same contract address. The list lives in Supabase, in its own schema `balong` (Balong and Stampudu share one Supabase project), table `stocks`; see [`supabase/migrations/20261227000000_balong_registry.sql`](supabase/migrations/20261227000000_balong_registry.sql). Row level security lets the site only read it.

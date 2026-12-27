@@ -9,11 +9,19 @@ contract MockAggregator is AggregatorV3Interface {
     string public override description;
     address public immutable owner;
 
-    int256 private _answer;
-    uint256 private _updatedAt;
+    struct Round {
+        int256 answer;
+        uint256 updatedAt;
+    }
+
+    /// @dev Every round is kept, so getRoundData can show the price history like a real feed.
+    mapping(uint80 => Round) private _rounds;
     uint80 private _roundId;
 
+    event AnswerUpdated(int256 indexed current, uint256 indexed roundId, uint256 updatedAt);
+
     error NotOwner();
+    error NoDataPresent();
 
     constructor(uint8 decimals_, string memory description_, int256 answer_) {
         decimals = decimals_;
@@ -34,12 +42,20 @@ contract MockAggregator is AggregatorV3Interface {
     }
 
     function latestRoundData() external view override returns (uint80, int256, uint256, uint256, uint80) {
-        return (_roundId, _answer, _updatedAt, _updatedAt, _roundId);
+        Round memory r = _rounds[_roundId];
+        return (_roundId, r.answer, r.updatedAt, r.updatedAt, _roundId);
+    }
+
+    /// @dev Like Chainlink, an unknown round reverts.
+    function getRoundData(uint80 roundId) external view override returns (uint80, int256, uint256, uint256, uint80) {
+        if (roundId == 0 || roundId > _roundId) revert NoDataPresent();
+        Round memory r = _rounds[roundId];
+        return (roundId, r.answer, r.updatedAt, r.updatedAt, roundId);
     }
 
     function _set(int256 answer_, uint256 updatedAt_) private {
         _roundId++;
-        _answer = answer_;
-        _updatedAt = updatedAt_;
+        _rounds[_roundId] = Round(answer_, updatedAt_);
+        emit AnswerUpdated(answer_, _roundId, updatedAt_);
     }
 }
