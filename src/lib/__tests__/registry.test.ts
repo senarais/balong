@@ -119,7 +119,19 @@ describe("sample list sources", () => {
     for (const symbol of ["NVDAon", "TSLAon", "AAPLon"]) {
       const e = list.find((x) => x.symbol === symbol)!;
       expect(e.sourceUrl).toBe(`https://app.ondo.finance/assets/${symbol.toLowerCase()}`);
-      expect(e.sourceLabel).toBe("Ondo asset page");
+    }
+    const aapl = list.find((x) => x.symbol === "AAPLon")!;
+    expect(aapl.sourceLabel).toBe("Ondo asset page");
+    expect(aapl.checkedOn).toBe("2026-12-27");
+  });
+
+  it("marks the Ondo pages that could not be opened as not checked yet", () => {
+    const list = demoRegistry(DEMO_STOCKS);
+    for (const symbol of ["NVDAon", "TSLAon"]) {
+      const e = list.find((x) => x.symbol === symbol)!;
+      expect(e.sourceLabel).toBe("Ondo asset page (not checked yet)");
+      expect(e.checkedOn).toBe("");
+      expect(e.note).toMatch(/not checked yet/);
     }
     expect(list.find((x) => x.symbol === "NVDAx")!.sourceUrl).toBe("https://xstocks.fi/us/products");
   });

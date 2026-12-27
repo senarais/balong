@@ -266,7 +266,7 @@ function Source({ row }: { row: DirectoryRow }) {
       ) : (
         <span>{sourceLabel}</span>
       )}
-      <span className="angka block text-[12px] text-tinta-lembut">{checkedOn}</span>
+      <span className="angka block text-[12px] text-tinta-lembut">{checkedOn || "Not checked yet"}</span>
       {note && <span className="block text-[12px] text-tinta-lembut">{note}</span>}
     </span>
   );
