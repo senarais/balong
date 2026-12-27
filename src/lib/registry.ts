@@ -111,7 +111,14 @@ export function demoAddress(label: string): string {
 }
 
 // Where each issuer's tokens were checked (read on 27 Dec 2026).
-const ONDO_SOURCE = {
+// Ondo: each token has its own page on Ondo's app (app.ondo.finance/assets/<symbol>), seen for
+// NVDAon, TSLAon and AAPLon. MSFTon is a sample entry still "being checked", so it points to
+// Ondo's general docs instead of a token page.
+const ondoAssetPage = (symbol: string) => ({
+  sourceUrl: `https://app.ondo.finance/assets/${symbol.toLowerCase()}`,
+  sourceLabel: "Ondo asset page",
+});
+const ONDO_DOCS = {
   sourceUrl: "https://docs.ondo.finance/ondo-global-markets/overview",
   sourceLabel: "Ondo Global Markets docs",
 };
@@ -131,7 +138,7 @@ export function demoRegistry(stocks: DemoStock[]): RegistryEntry[] {
       issuer: t.issuer,
       status: "verified" as const,
       tokenAddress: demoAddress(t.symbol),
-      ...(t.issuer === "Ondo" ? ONDO_SOURCE : XSTOCKS_SOURCE),
+      ...(t.issuer === "Ondo" ? ondoAssetPage(t.symbol) : XSTOCKS_SOURCE),
       checkedOn: CHECKED_ON,
     })),
   );
@@ -144,7 +151,7 @@ export function demoRegistry(stocks: DemoStock[]): RegistryEntry[] {
       issuer: "Ondo",
       status: "pending",
       tokenAddress: null,
-      ...ONDO_SOURCE,
+      ...ONDO_DOCS,
       checkedOn: CHECKED_ON,
       note: "Sample entry: waiting for a test price feed before it can be listed.",
     },

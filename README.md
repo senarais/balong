@@ -52,7 +52,7 @@ To turn it on:
 ```sql
 insert into balong.stocks (chain_id, token_address, symbol, ticker, company, issuer, status, source_url, source_label, checked_on)
 values (11155111, '0x…', 'NVDAon', 'NVDA', 'NVIDIA', 'Ondo', 'verified',
-        'https://docs.ondo.finance/ondo-global-markets/overview', 'Ondo Global Markets docs', current_date);
+        'https://app.ondo.finance/assets/nvdaon', 'Ondo asset page', current_date);
 ```
 
 4. Fill `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the public anon key, never the service role key).

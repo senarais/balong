@@ -112,3 +112,15 @@ describe("Supabase that can't be reached", () => {
     ).rejects.toThrow("Supabase could not be reached, or took longer than 15 seconds.");
   });
 });
+
+describe("sample list sources", () => {
+  it("points each confirmed Ondo token to its own Ondo page", () => {
+    const list = demoRegistry(DEMO_STOCKS);
+    for (const symbol of ["NVDAon", "TSLAon", "AAPLon"]) {
+      const e = list.find((x) => x.symbol === symbol)!;
+      expect(e.sourceUrl).toBe(`https://app.ondo.finance/assets/${symbol.toLowerCase()}`);
+      expect(e.sourceLabel).toBe("Ondo asset page");
+    }
+    expect(list.find((x) => x.symbol === "NVDAx")!.sourceUrl).toBe("https://xstocks.fi/us/products");
+  });
+});
