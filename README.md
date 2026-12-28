@@ -131,6 +131,24 @@ link opens the same token and direction. The price ribbon on the home page links
 and the Overview / Swap menu sits in the header (at the bottom of the screen on phones). Demo and
 live mode work the same way as on the home page.
 
+## Your history
+
+`/history` lists every swap and pool move of the connected wallet, newest first and grouped by
+day, with the fee and the feed price each one used. Filters pick buys, sells or pool moves; open a
+row for the time in your zone and in UTC, the block and the Etherscan link. A withdrawal shows each
+token that came back. The swap receipt links here.
+
+- **Demo mode:** a sample wallet with five made-up trades, plus whatever you swap, add or withdraw
+  in this visit (marked "This visit").
+- **Live mode, no saved history:** the page reads the pool's `Swap`, `LiquidityAdded` and
+  `LiquidityRemoved` events straight from the chain for your address, from
+  `NEXT_PUBLIC_POOL_FROM_BLOCK` (the pool's deploy block) or the last 50,000 blocks.
+- **Live mode with Supabase:** `POST /api/history/sync` copies new pool events into
+  `balong.transactions` (migration `supabase/migrations/20261228000000_balong_transactions.sql`),
+  up to 50,000 blocks per call, and the page reads your rows from there. It needs the server-only
+  `SUPABASE_SERVICE_ROLE_KEY`; the browser only reads, with the anon key. The `balong` schema has
+  to be in the project's exposed schemas. If saving fails, the page says so and reads the chain.
+
 ## Official stock list (Supabase)
 
 The pool only offers a token when the official list confirms it at the same contract address. The list lives in Supabase, in its own schema `balong` (Balong and Stampudu share one Supabase project), table `stocks`; see [`supabase/migrations/20261227000000_balong_registry.sql`](supabase/migrations/20261227000000_balong_registry.sql). Row level security lets the site only read it.

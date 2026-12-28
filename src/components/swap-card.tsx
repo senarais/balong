@@ -7,6 +7,7 @@
 // The issuer picker follows the form of Kibo UI "Choicebox" (MIT) https://www.kibo-ui.com/components/choicebox
 // (card-style radio options; rebuilt with native radios because Kibo's needs Radix and shadcn).
 import { ArrowDownUp, Check, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { usePool } from "@/components/pool-provider";
 import { useRegistry } from "@/components/registry-provider";
@@ -357,7 +358,11 @@ function SwapCardBody({
                 View on Etherscan
                 <ExternalLink aria-hidden="true" className="size-3" />
               </a>
-            )}
+            )}{" "}
+            {/* Feature 9: every swap lands in the history page too. */}
+            <Link href="/history" className="font-medium text-lumut hover:underline">
+              See your history
+            </Link>
           </p>
         </div>
       )}

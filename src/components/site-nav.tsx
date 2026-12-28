@@ -1,12 +1,12 @@
 "use client";
 
-// Feature 8: moving between the overview and the swap page.
+// Feature 8: moving between the overview and the swap page (feature 9 adds the history page).
 // Form follows 21st.dev "Tubelight Navbar" by Ayushmaan Singh (MIT)
 // https://21st.dev/@ayushmxxn/components/tubelight-navbar (source: serenity-ui.com). Its code needs a
 // 21st.dev account, so it is rebuilt from the demo: a pill of links, the current one on a soft
 // background that slides between links, with a small lit bar on top. Text on wide screens, a
 // floating pill with icons and text at the bottom of the screen on phones.
-import { ArrowLeftRight, LayoutGrid, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, History, LayoutGrid, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,6 +17,7 @@ type NavItem = { name: string; href: string; icon: LucideIcon };
 export const NAV_ITEMS: NavItem[] = [
   { name: "Overview", href: "/", icon: LayoutGrid },
   { name: "Swap", href: "/swap", icon: ArrowLeftRight },
+  { name: "History", href: "/history", icon: History },
 ];
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -54,7 +55,7 @@ export function SiteNav({ placement }: { placement: "header" | "bottom" }) {
                   "relative flex h-9 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-colors",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lumut",
                   current ? "text-lumut-tua" : "text-tinta-lembut hover:text-tinta",
-                  bottom && "h-11 px-5",
+                  bottom && "h-11 px-4",
                 )}
               >
                 {current && (
