@@ -71,8 +71,35 @@ how old the price is, and how long until the pool would stop swapping on it (`ma
   too old so you can see the swap stop. `?prices=paused` keeps the sample prices still.
 
 On Sepolia the mock feeds only change when someone calls `setAnswer`, so after 7 days their
-prices count as too old and swaps stop. A small script that posts new test prices is not part of
-this change yet.
+prices count as too old and swaps stop. The price sender below keeps them fresh.
+
+## Price sender (Sepolia)
+
+`contracts/scripts/kirim-harga.ts` sends the latest stock prices to the pool's mock feeds. It reads
+the feeds from the pool itself (`listedStocks`, then each stock's feed, once per stock), takes the
+ticker from the feed's description ("NVDA / USD (mock)") and calls `setAnswer`.
+
+```bash
+cd contracts
+npx hardhat run scripts/kirim-harga.ts --network sepolia            # needs the keys below
+HARGA_TETAP="NVDA=182.4,TSLA=431.1" npx hardhat run scripts/kirim-harga.ts --network localhost
+DRY_RUN=1 npx hardhat run scripts/kirim-harga.ts --network sepolia  # only shows what it would send
+```
+
+- Prices come from Finnhub when `FINNHUB_API_KEY` is set (then Yahoo if Finnhub fails), otherwise
+  from Yahoo Finance's public chart page, or from `HARGA_TETAP` when given.
+- When the source fails, or a price moves more than 25% from the current one (`MAX_STEP_PERSEN`), it
+  sends the current price again instead, so the feed stays fresh and swaps keep working. The run then
+  ends red so someone looks at the source.
+- A key that doesn't own a feed changes nothing there; only the deployer owns the mock feeds.
+- `.github/workflows/kirim-harga.yml` runs it every 6 hours and by hand (with optional fixed prices or
+  a dry run). It needs the repository secrets `SEPOLIA_RPC_URL`, `SEPOLIA_PRIVATE_KEY` (the deployer's
+  key, with Sepolia test ETH for gas) and `BALONG_POOL_ADDRESS`; `FINNHUB_API_KEY` is optional. While
+  the first two are empty, the run only says so and sends nothing. GitHub pauses scheduled runs in a
+  repo with no activity for 60 days.
+- `hardhat.config.ts` now has a `sepolia` network that reads `SEPOLIA_RPC_URL` and
+  `SEPOLIA_PRIVATE_KEY` from the environment only when it's used, for this script and for the deploy
+  (`npx hardhat ignition deploy ignition/modules/BalongTestnet.ts --network sepolia`).
 
 ## Add and withdraw liquidity
 
