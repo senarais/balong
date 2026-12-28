@@ -120,6 +120,17 @@ Test tokens only: the testnet deploy mints its test USDC and stock tokens to the
 wallet needs test tokens sent to it before it can swap. WalletConnect (phone wallets) is not added
 because it needs a project id key.
 
+## Swap page
+
+`/swap` gives one stock token the whole page: its feed price with a round-by-round chart (pick
+"Last 12 rounds" or "All rounds"; hover, tap or use the arrow keys to read each round), the facts
+the pool reads for it (feed, latest round, price age limit, amount in the pool, token contract,
+issuer, official list state), and the swap card beside it. "Every tradable token" lists the rest
+with Buy and Sell buttons; the choice goes into the address (`/swap?token=NVDAon&side=sell`), so a
+link opens the same token and direction. The price ribbon on the home page links each stock here,
+and the Overview / Swap menu sits in the header (at the bottom of the screen on phones). Demo and
+live mode work the same way as on the home page.
+
 ## Official stock list (Supabase)
 
 The pool only offers a token when the official list confirms it at the same contract address. The list lives in Supabase, in its own schema `balong` (Balong and Stampudu share one Supabase project), table `stocks`; see [`supabase/migrations/20261227000000_balong_registry.sql`](supabase/migrations/20261227000000_balong_registry.sql). Row level security lets the site only read it.

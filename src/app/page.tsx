@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { IssuerCompare } from "@/components/issuer-compare";
 import { LiquiditySection } from "@/components/liquidity-section";
 import { PoolSection } from "@/components/pool-section";
@@ -11,10 +12,9 @@ import { OrbitingCircles } from "@/components/ui/orbiting-circles";
 import { Ripple } from "@/components/ui/ripple";
 import { TokenIcon } from "@/components/token-icon";
 import { DEMO_STOCKS } from "@/lib/demo-data";
-import { missingRegistryKeys, readRegistryEnv } from "@/lib/env";
 import { getMode } from "@/lib/get-mode";
 import { liveSettings } from "@/lib/live-settings";
-import type { RegistrySettings } from "@/lib/read-registry";
+import { registrySettings } from "@/lib/registry-settings";
 
 const tokenRows = DEMO_STOCKS.flatMap((stock) => stock.tokens.map((token) => ({ ...token })));
 
@@ -23,15 +23,7 @@ export default async function Home() {
   const issuers = new Set(tokenRows.map((t) => t.issuer)).size;
   const live = liveSettings(mode);
   // The official list is read from Supabase only in live mode, when both of its settings exist.
-  const registryEnv = readRegistryEnv();
-  const registry: RegistrySettings | null =
-    live && missingRegistryKeys(registryEnv).length === 0
-      ? {
-          url: registryEnv.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/+$/, ""),
-          anonKey: registryEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-          chainId: live.chainId,
-        }
-      : null;
+  const registry = registrySettings(live);
   return (
     <>
       <section className="relative overflow-hidden bg-dalam text-dalam-teks">
@@ -106,6 +98,12 @@ export default async function Home() {
               Every issuer&apos;s token of the same stock uses the same price.
             </li>
           </ul>
+          <Link
+            href="/swap"
+            className="mt-7 inline-flex h-11 items-center gap-2 rounded-[14px] border border-garis bg-permukaan px-4 text-[15px] font-medium hover:border-lumut/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lumut"
+          >
+            Open the swap page, with charts
+          </Link>
         </div>
         <SwapCard stocks={DEMO_STOCKS} mode={mode.name} />
       </section>

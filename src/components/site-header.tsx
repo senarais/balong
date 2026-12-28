@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChainChip } from "@/components/chain-chip";
 import { Logo } from "@/components/logo";
+import { SiteNav } from "@/components/site-nav";
 import { WalletButton } from "@/components/wallet-button";
 
 export function SiteHeader({ chainName }: { chainName: string }) {
@@ -10,6 +11,7 @@ export function SiteHeader({ chainName }: { chainName: string }) {
         <Link href="/" aria-label="Balong home">
           <Logo />
         </Link>
+        <SiteNav placement="header" />
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <ChainChip name={chainName} className="hidden sm:inline-flex" />
           <WalletButton />

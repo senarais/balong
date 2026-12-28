@@ -29,6 +29,7 @@ import {
   quoteUsdcToStock,
 } from "@/lib/quote";
 import { useNow } from "@/lib/use-now";
+import type { SwapPick } from "@/lib/swap-url";
 import { cn } from "@/lib/utils";
 import { SLIPPAGE_BPS } from "@/lib/wallet";
 
@@ -38,7 +39,16 @@ const START_USDC = 10_000n * 10n ** BigInt(USDC_DECIMALS); // same as the page's
 type Token = { symbol: string; issuer: string; ticker: string; name: string; price: bigint };
 type Receipt = { paid: string; got: string; fee: string; explorer: string | null; simulated: boolean };
 
-export function SwapCard({ stocks, mode }: { stocks: DemoStock[]; mode: ModeName }) {
+// Feature 8: the swap page drives the card from outside (`pick` and `onPick`), so a row of its
+// market list or a link can choose the stock and side. Without them the card keeps its own choice.
+type SwapCardProps = {
+  stocks: DemoStock[];
+  mode: ModeName;
+  pick?: SwapPick;
+  onPick?: (next: SwapPick) => void;
+};
+
+export function SwapCard({ stocks, mode, pick, onPick }: SwapCardProps) {
   const registry = useRegistry();
   const allowed = registry?.tradable ?? null;
   const tokens: Token[] = useMemo(
@@ -58,7 +68,7 @@ export function SwapCard({ stocks, mode }: { stocks: DemoStock[]; mode: ModeName
     [stocks, allowed],
   );
   if (tokens.length === 0) return <NoTokens waiting={registry?.status === "loading"} />;
-  return <SwapCardBody tokens={tokens} mode={mode} />;
+  return <SwapCardBody tokens={tokens} mode={mode} pick={pick} onPick={onPick} />;
 }
 
 function NoTokens({ waiting }: { waiting: boolean }) {
@@ -74,15 +84,39 @@ function NoTokens({ waiting }: { waiting: boolean }) {
   );
 }
 
-function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
-  const [buying, setBuying] = useState(true);
-  const [symbol, setSymbol] = useState(tokens[0]?.symbol ?? "");
+function SwapCardBody({
+  tokens,
+  mode,
+  pick,
+  onPick,
+}: {
+  tokens: Token[];
+  mode: ModeName;
+  pick?: SwapPick;
+  onPick?: (next: SwapPick) => void;
+}) {
+  const [ownPick, setOwnPick] = useState<SwapPick>({ symbol: tokens[0]?.symbol ?? "", buying: true });
+  const current = pick ?? ownPick;
+  const { buying, symbol } = current;
   const [amountText, setAmountText] = useState("");
   // Without a pool on the page (tests), the card keeps its own sample balances.
   const [ownBalances, setOwnBalances] = useState<Record<string, bigint>>({ USDC: START_USDC });
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // When the choice changes (here or from the page), the old receipt and error go. The typed amount
+  // goes too when the side flips, or when the token being sold changes.
+  const [seen, setSeen] = useState(current);
+  if (seen.symbol !== symbol || seen.buying !== buying) {
+    setSeen(current);
+    if (seen.buying !== buying || !buying) setAmountText("");
+    setReceipt(null);
+    setError(null);
+  }
+  function setPick(next: SwapPick) {
+    if (!pick) setOwnPick(next);
+    onPick?.(next);
+  }
   const shared = usePool();
   const wallet = useWallet();
   const poolState = shared?.pool.status === "ready" ? shared.pool.state : null;
@@ -101,10 +135,7 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
     if (first) pickIssuer(first.symbol);
   }
   function pickIssuer(next: string) {
-    setSymbol(next);
-    if (!buying) setAmountText("");
-    setReceipt(null);
-    setError(null);
+    setPick({ symbol: next, buying });
   }
   const inSymbol = buying ? "USDC" : token.symbol;
   const outSymbol = buying ? token.symbol : "USDC";
@@ -152,10 +183,7 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
     problem = `Not enough ${outSymbol} in the pool`;
 
   function flip() {
-    setBuying((b) => !b);
-    setAmountText("");
-    setReceipt(null);
-    setError(null);
+    setPick({ symbol: token.symbol, buying: !buying });
   }
 
   async function swapLive(amount: bigint, expected: bigint, fee: bigint) {

@@ -16,7 +16,7 @@ import { Status, StatusIndicator, StatusLabel, type StatusTone } from "@/compone
 import { STATE_ORDER, type DirectoryRow, type DirectoryState } from "@/lib/registry";
 import { cn } from "@/lib/utils";
 
-const STATE_TEXT: Record<DirectoryState, { label: string; tone: StatusTone; help: string }> = {
+export const STATE_TEXT: Record<DirectoryState, { label: string; tone: StatusTone; help: string }> = {
   tradable: { label: "Tradable", tone: "ok", help: "Confirmed by the issuer and listed in the pool at the same address." },
   paused: { label: "Paused in pool", tone: "off", help: "Confirmed, but the pool has stopped trading it for now." },
   "not-in-pool": { label: "Not in pool yet", tone: "off", help: "Confirmed, but the pool doesn't hold it yet." },
