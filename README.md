@@ -73,6 +73,11 @@ how old the price is, and how long until the pool would stop swapping on it (`ma
 On Sepolia the mock feeds only change when someone calls `setAnswer`, so after 7 days their
 prices count as too old and swaps stop. The price sender below keeps them fresh.
 
+## Security check
+
+`docs/keamanan-kontrak.md` lists what the contract check found (Indonesian): two fixes with tests in
+`contracts/test/Keamanan.ts`, what was checked and is fine, and what is still open.
+
 ## Price sender (Sepolia)
 
 `contracts/scripts/kirim-harga.ts` sends the latest stock prices to the pool's mock feeds. It reads
