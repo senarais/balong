@@ -308,7 +308,8 @@ function Summary({ items }: { items: HistoryItem[] }) {
           <p className="text-[13px] text-tinta-lembut">{c.label}</p>
           <p className="angka mt-1 text-[24px] leading-tight font-semibold md:text-[28px]">
             {c.prefix}
-            <NumberTicker value={c.value} decimalPlaces={c.decimals} />
+            {/* A firmer spring than the Magic UI default, so the card shows its exact total within about a second. */}
+            <NumberTicker value={c.value} decimalPlaces={c.decimals} stiffness={120} damping={22} />
           </p>
           <p className="mt-1 text-[12px] text-tinta-lembut">{c.note}</p>
         </MagicCard>

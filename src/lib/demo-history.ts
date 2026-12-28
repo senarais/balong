@@ -57,9 +57,9 @@ export function sampleHistory(stocks: DemoStock[], anchor: number): HistoryItem[
         kind: "add",
         symbol: null,
         paid: [usdc(amount)],
-        // Shares bought at about $1 each, like the sample pool (feature 6).
-        got: [{ ...SHARE_TOKEN, amount: amount * 10n ** BigInt(SHARE_TOKEN.decimals - USDC_DECIMALS) }],
-        feeUsdc: 0n,
+        // Like a demo deposit (feature 6): 0.3% fee, the rest buys shares at about $1 each.
+        got: [{ ...SHARE_TOKEN, amount: (amount - (amount * 3n) / 1000n) * 10n ** BigInt(SHARE_TOKEN.decimals - USDC_DECIMALS) }],
+        feeUsdc: (amount * 3n) / 1000n,
         price: null,
         valueUsdc: amount,
       };
