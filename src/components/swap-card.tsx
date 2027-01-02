@@ -486,6 +486,9 @@ function IssuerPicker({
                 "has-focus-visible:ring-2 has-focus-visible:ring-moss/50",
               )}
             >
+              <span className="hidden shrink-0 sm:block">
+                <TokenIcon symbol={t.symbol} className="mt-0.5 size-7 text-[9px]" />
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{t.symbol}</span>
                 <span className="block text-[13px] text-ink-soft">{t.issuer}</span>
