@@ -47,7 +47,7 @@ describe("BalongPool", async () => {
     ] as const) {
       await token.write.mint([owner.account.address, amount]);
       await token.write.approve([pool.address, amount]);
-      await pool.write.fundReserve([token.address, amount]);
+      await pool.write.addLiquidity([token.address, amount, 0n, owner.account.address, await deadline()]);
     }
     await usdc.write.mint([alice.account.address, USDC("10000")]);
     await nvdaOn.write.mint([alice.account.address, SHARE("10")]);
@@ -188,10 +188,9 @@ describe("BalongPool", async () => {
     assert.equal(await pool.read.reserveOf([nvdaOn.address]), SHARE("1000"));
   });
 
-  it("keeps listing, funding and pausing to the owner", async () => {
+  it("keeps listing and pausing to the owner", async () => {
     const p = await alicePool();
     await viem.assertions.revertWithCustomError(p.write.listStock([usdc.address, feed.address, 60]), pool, "OwnableUnauthorizedAccount");
-    await viem.assertions.revertWithCustomError(p.write.fundReserve([usdc.address, 1n]), pool, "OwnableUnauthorizedAccount");
     await viem.assertions.revertWithCustomError(p.write.pause(), pool, "OwnableUnauthorizedAccount");
   });
 
@@ -232,7 +231,7 @@ describe("BalongPool: one shared pool for many stocks", async () => {
     for (const token of [nvdaOn, nvdaX, tslaX]) {
       await token.write.mint([owner.account.address, SHARE("100")]);
       await token.write.approve([pool.address, SHARE("100")]);
-      await pool.write.fundReserve([token.address, SHARE("100")]);
+      await pool.write.addLiquidity([token.address, SHARE("100"), 0n, owner.account.address, await deadline()]);
     }
     await usdc.write.mint([alice.account.address, USDC("10000")]);
     await tslaX.write.mint([bob.account.address, SHARE("10")]);
@@ -476,5 +475,235 @@ describe("BalongPool: latest price from the price feed", async () => {
     assert.ok(r2[3] > r1[3]);
     await viem.assertions.revertWithCustomError(feed.read.getRoundData([4n]), feed, "NoDataPresent");
     await viem.assertions.revertWithCustomError(feed.read.getRoundData([0n]), feed, "NoDataPresent");
+  });
+});
+
+// Feature 6: anyone adds USDC or a listed stock and gets pool shares; withdrawing pays the same
+// part of every reserve.
+describe("BalongPool: add and withdraw liquidity", async () => {
+  const { viem, networkHelpers } = await network.create();
+  const [owner, alice, bob] = await viem.getWalletClients();
+  const PRICE_TSLA = 431_10_000_000n;
+  const HOUR = 60n * 60n;
+  const DEAD = getAddress("0x000000000000000000000000000000000000dEaD");
+  const SCALE = 10n ** 12n; // share decimals (18) - USDC decimals (6)
+  // Independent copy of the share math.
+  const stockValue = (amount: bigint, price: bigint) => (amount * price * 10n ** 6n) / 10n ** 26n;
+
+  async function setup() {
+    const usdc = await viem.deployContract("MockERC20", ["USD Coin (test)", "USDC", 6]);
+    const nvdaOn = await viem.deployContract("MockERC20", ["NVIDIA (Ondo, test)", "NVDAon", 18]);
+    const tslaX = await viem.deployContract("MockERC20", ["Tesla (xStocks, test)", "TSLAx", 18]);
+    const nvdaFeed = await viem.deployContract("MockAggregator", [8, "NVDA / USD (mock)", PRICE_NVDA]);
+    const tslaFeed = await viem.deployContract("MockAggregator", [8, "TSLA / USD (mock)", PRICE_TSLA]);
+    const pool = await viem.deployContract("BalongPool", [usdc.address, owner.account.address]);
+    await pool.write.listStock([nvdaOn.address, nvdaFeed.address, Number(DAY)]);
+    await pool.write.listStock([tslaX.address, tslaFeed.address, Number(HOUR)]);
+    for (const w of [alice, bob]) {
+      await usdc.write.mint([w.account.address, USDC("100000")]);
+      await nvdaOn.write.mint([w.account.address, SHARE("100")]);
+      await tslaX.write.mint([w.account.address, SHARE("100")]);
+      for (const t of [usdc, nvdaOn, tslaX]) {
+        const c = await viem.getContractAt("MockERC20", t.address, { client: { wallet: w } });
+        await c.write.approve([pool.address, 2n ** 255n]);
+      }
+    }
+    const poolAs = (w: typeof alice) => viem.getContractAt("BalongPool", pool.address, { client: { wallet: w } });
+    return { usdc, nvdaOn, tslaX, nvdaFeed, tslaFeed, pool, poolAs };
+  }
+
+  const deadline = async () => BigInt(await networkHelpers.time.latest()) + 600n;
+  const fee = (v: bigint) => (v * 30n + 9_999n) / 10_000n;
+
+  it("gives the first provider shares at $1 each, minus the fee and a small locked amount", async () => {
+    const { usdc, pool, poolAs } = await setup();
+    const amount = USDC("10000");
+    const expected = (amount - fee(amount)) * SCALE - 1_000n;
+    const [previewShares, value, f] = await pool.read.previewAddLiquidity([usdc.address, amount]);
+    assert.equal(previewShares, expected);
+    assert.equal(value, amount);
+    assert.equal(f, USDC("30"));
+    const tx = (await poolAs(alice)).write.addLiquidity([usdc.address, amount, expected, alice.account.address, await deadline()]);
+    await viem.assertions.emitWithArgs(tx, pool, "LiquidityAdded", [
+      getAddress(alice.account.address),
+      getAddress(alice.account.address),
+      getAddress(usdc.address),
+      amount,
+      amount,
+      USDC("30"),
+      expected,
+    ]);
+    assert.equal(await pool.read.balanceOf([alice.account.address]), expected);
+    assert.equal(await pool.read.balanceOf([DEAD]), 1_000n);
+    assert.equal(await pool.read.totalSupply(), (amount - fee(amount)) * SCALE);
+    assert.equal(await pool.read.reserveOf([usdc.address]), amount);
+    assert.equal(await pool.read.symbol(), "BLP");
+  });
+
+  it("prices a stock deposit on the whole pool's value at the feed price", async () => {
+    const { usdc, nvdaOn, pool, poolAs } = await setup();
+    await (await poolAs(alice)).write.addLiquidity([usdc.address, USDC("10000"), 0n, alice.account.address, await deadline()]);
+    const supply = await pool.read.totalSupply();
+    const [valueBefore, ok] = await pool.read.poolValue();
+    assert.equal(ok, true);
+    assert.equal(valueBefore, USDC("10000"));
+
+    const amount = SHARE("10");
+    const value = stockValue(amount, PRICE_NVDA); // $1,824
+    const expected = ((value - fee(value)) * supply) / valueBefore;
+    const [preview] = await pool.read.previewAddLiquidity([nvdaOn.address, amount]);
+    assert.equal(preview, expected);
+    await (await poolAs(bob)).write.addLiquidity([nvdaOn.address, amount, expected, bob.account.address, await deadline()]);
+    assert.equal(await pool.read.balanceOf([bob.account.address]), expected);
+    assert.equal(await pool.read.reserveOf([nvdaOn.address]), amount);
+    const [valueAfter] = await pool.read.poolValue();
+    assert.equal(valueAfter, USDC("10000") + value);
+  });
+
+  it("pays a withdrawal the same part of every reserve and burns the shares", async () => {
+    const { usdc, nvdaOn, tslaX, pool, poolAs } = await setup();
+    await (await poolAs(alice)).write.addLiquidity([usdc.address, USDC("10000"), 0n, alice.account.address, await deadline()]);
+    await (await poolAs(bob)).write.addLiquidity([nvdaOn.address, SHARE("10"), 0n, bob.account.address, await deadline()]);
+    await (await poolAs(bob)).write.addLiquidity([tslaX.address, SHARE("4"), 0n, bob.account.address, await deadline()]);
+
+    const supply = await pool.read.totalSupply();
+    const shares = (await pool.read.balanceOf([alice.account.address])) / 2n;
+    const [tokens, amounts] = await pool.read.previewRemoveLiquidity([shares]);
+    assert.deepEqual(tokens, [getAddress(usdc.address), getAddress(nvdaOn.address), getAddress(tslaX.address)]);
+    assert.equal(amounts[0], (USDC("10000") * shares) / supply);
+    assert.equal(amounts[1], (SHARE("10") * shares) / supply);
+    assert.equal(amounts[2], (SHARE("4") * shares) / supply);
+
+    const usdcBefore = await usdc.read.balanceOf([alice.account.address]);
+    const nvdaBefore = await nvdaOn.read.balanceOf([alice.account.address]);
+    const tx = (await poolAs(alice)).write.removeLiquidity([shares, [...amounts], alice.account.address, await deadline()]);
+    await viem.assertions.emitWithArgs(tx, pool, "LiquidityRemoved", [
+      getAddress(alice.account.address),
+      getAddress(alice.account.address),
+      shares,
+      amounts[0],
+    ]);
+    assert.equal(await usdc.read.balanceOf([alice.account.address]), usdcBefore + amounts[0]);
+    assert.equal(await nvdaOn.read.balanceOf([alice.account.address]), nvdaBefore + amounts[1]);
+    assert.equal(await pool.read.totalSupply(), supply - shares);
+    assert.equal(await pool.read.reserveOf([usdc.address]), USDC("10000") - amounts[0]);
+    assert.equal(await pool.read.reserveOf([tslaX.address]), SHARE("4") - amounts[2]);
+  });
+
+  it("never gives back more than was put in right away (the fee stays in the pool)", async () => {
+    const { usdc, nvdaOn, pool, poolAs } = await setup();
+    await (await poolAs(alice)).write.addLiquidity([usdc.address, USDC("10000"), 0n, alice.account.address, await deadline()]);
+    const before = await nvdaOn.read.balanceOf([bob.account.address]);
+    await (await poolAs(bob)).write.addLiquidity([nvdaOn.address, SHARE("10"), 0n, bob.account.address, await deadline()]);
+    const shares = await pool.read.balanceOf([bob.account.address]);
+    const [, amounts] = await pool.read.previewRemoveLiquidity([shares]);
+    const valueOut = amounts[0] + stockValue(amounts[1], PRICE_NVDA);
+    assert.ok(valueOut < stockValue(SHARE("10"), PRICE_NVDA), "round trip must cost the fee");
+    await (await poolAs(bob)).write.removeLiquidity([shares, [], bob.account.address, await deadline()]);
+    assert.ok((await nvdaOn.read.balanceOf([bob.account.address])) < before);
+  });
+
+  it("lets swap fees raise the value of every share", async () => {
+    const { usdc, nvdaOn, pool, poolAs } = await setup();
+    await (await poolAs(alice)).write.addLiquidity([usdc.address, USDC("20000"), 0n, alice.account.address, await deadline()]);
+    await (await poolAs(alice)).write.addLiquidity([nvdaOn.address, SHARE("50"), 0n, alice.account.address, await deadline()]);
+    const [v0] = await pool.read.poolValue();
+    const s0 = await pool.read.totalSupply();
+    await (await poolAs(bob)).write.swapUsdcForStock([nvdaOn.address, USDC("5000"), 0n, bob.account.address, await deadline()]);
+    const [v1] = await pool.read.poolValue();
+    const s1 = await pool.read.totalSupply();
+    assert.equal(s1, s0);
+    assert.ok(v1 * s0 > v0 * s1, "value per share went up");
+    assert.equal(v1 - v0, USDC("15")); // the 0.3% fee, kept in USDC
+  });
+
+  it("refuses to issue shares while a stock that the pool holds has no usable price", async () => {
+    const { usdc, nvdaOn, tslaX, tslaFeed, pool, poolAs } = await setup();
+    await (await poolAs(alice)).write.addLiquidity([usdc.address, USDC("10000"), 0n, alice.account.address, await deadline()]);
+    // TSLA's price goes stale while the pool holds no TSLAx: deposits still work.
+    await networkHelpers.time.increase(HOUR + 1n);
+    await (await poolAs(bob)).write.addLiquidity([nvdaOn.address, SHARE("1"), 0n, bob.account.address, await deadline()]);
+    // Depositing TSLAx itself needs its price.
+    await viem.assertions.revertWithCustomError(
+      (await poolAs(bob)).write.addLiquidity([tslaX.address, SHARE("1"), 0n, bob.account.address, await deadline()]),
+      pool,
+      "StalePrice",
+    );
+    // Once the pool holds TSLAx, a stale TSLA price stops every deposit (the pool can't be valued).
+    await tslaFeed.write.setAnswer([PRICE_TSLA]);
+    await (await poolAs(bob)).write.addLiquidity([tslaX.address, SHARE("1"), 0n, bob.account.address, await deadline()]);
+    await networkHelpers.time.increase(HOUR + 1n);
+    const [, ok, missing] = await pool.read.poolValue();
+    assert.equal(ok, false);
+    assert.equal(missing, getAddress(tslaX.address));
+    await viem.assertions.revertWithCustomErrorWithArgs(
+      (await poolAs(alice)).write.addLiquidity([usdc.address, USDC("100"), 0n, alice.account.address, await deadline()]),
+      pool,
+      "PriceUnavailable",
+      [getAddress(tslaX.address)],
+    );
+    // Withdrawing needs no price and still works.
+    const shares = await pool.read.balanceOf([bob.account.address]);
+    await (await poolAs(bob)).write.removeLiquidity([shares, [], bob.account.address, await deadline()]);
+    assert.equal(await pool.read.balanceOf([bob.account.address]), 0n);
+  });
+
+  it("lets providers withdraw while the pool is paused, but not add", async () => {
+    const { usdc, pool, poolAs } = await setup();
+    await (await poolAs(alice)).write.addLiquidity([usdc.address, USDC("1000"), 0n, alice.account.address, await deadline()]);
+    await pool.write.pause();
+    await viem.assertions.revertWithCustomError(
+      (await poolAs(alice)).write.addLiquidity([usdc.address, USDC("1"), 0n, alice.account.address, await deadline()]),
+      pool,
+      "EnforcedPause",
+    );
+    const shares = await pool.read.balanceOf([alice.account.address]);
+    await (await poolAs(alice)).write.removeLiquidity([shares, [], alice.account.address, await deadline()]);
+    assert.equal(await pool.read.balanceOf([alice.account.address]), 0n);
+  });
+
+  it("checks slippage, deadlines, amounts and listing", async () => {
+    const { usdc, nvdaOn, pool, poolAs } = await setup();
+    const p = await poolAs(alice);
+    const [shares] = await pool.read.previewAddLiquidity([usdc.address, USDC("1000")]);
+    await viem.assertions.revertWithCustomError(
+      p.write.addLiquidity([usdc.address, USDC("1000"), shares + 1n, alice.account.address, await deadline()]),
+      pool,
+      "Slippage",
+    );
+    const past = BigInt(await networkHelpers.time.latest()) - 1n;
+    await viem.assertions.revertWithCustomError(p.write.addLiquidity([usdc.address, USDC("1000"), 0n, alice.account.address, past]), pool, "Expired");
+    await viem.assertions.revertWithCustomError(p.write.addLiquidity([usdc.address, 0n, 0n, alice.account.address, await deadline()]), pool, "ZeroAmount");
+    const other = await viem.deployContract("MockERC20", ["Other", "OTH", 18]);
+    await viem.assertions.revertWithCustomError(
+      p.write.addLiquidity([other.address, 1n, 0n, alice.account.address, await deadline()]),
+      pool,
+      "NotListed",
+    );
+    await p.write.addLiquidity([usdc.address, USDC("1000"), 0n, alice.account.address, await deadline()]);
+    await p.write.addLiquidity([nvdaOn.address, SHARE("1"), 0n, alice.account.address, await deadline()]);
+    const mine = await pool.read.balanceOf([alice.account.address]);
+    const [, amounts] = await pool.read.previewRemoveLiquidity([mine]);
+    await viem.assertions.revertWithCustomError(
+      p.write.removeLiquidity([mine, [amounts[0] + 1n, amounts[1], amounts[2]], alice.account.address, await deadline()]),
+      pool,
+      "Slippage",
+    );
+    await viem.assertions.revertWithCustomError(p.write.removeLiquidity([mine, [0n], alice.account.address, await deadline()]), pool, "BadMinimums");
+    await viem.assertions.revertWithCustomError(
+      (await poolAs(bob)).write.removeLiquidity([1n, [], bob.account.address, await deadline()]),
+      pool,
+      "ERC20InsufficientBalance",
+    );
+  });
+
+  it("ignores tokens sent straight to the pool when pricing shares", async () => {
+    const { usdc, pool, poolAs } = await setup();
+    await (await poolAs(alice)).write.addLiquidity([usdc.address, USDC("1000"), 0n, alice.account.address, await deadline()]);
+    const [before] = await pool.read.previewAddLiquidity([usdc.address, USDC("100")]);
+    const c = await viem.getContractAt("MockERC20", usdc.address, { client: { wallet: bob } });
+    await c.write.transfer([pool.address, USDC("50000")]);
+    const [after] = await pool.read.previewAddLiquidity([usdc.address, USDC("100")]);
+    assert.equal(after, before);
   });
 });

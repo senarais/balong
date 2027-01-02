@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
 
 const SLIPPAGE_BPS = 50n; // 0.5%
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const START_USDC = 10_000n * 10n ** BigInt(USDC_DECIMALS);
+const START_USDC = 10_000n * 10n ** BigInt(USDC_DECIMALS); // same as the page's sample wallet
 
 type Token = { symbol: string; issuer: string; ticker: string; name: string; price: bigint };
 type Receipt = { paid: string; got: string; fee: string };
@@ -76,11 +76,14 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
   const [buying, setBuying] = useState(true);
   const [symbol, setSymbol] = useState(tokens[0]?.symbol ?? "");
   const [amountText, setAmountText] = useState("");
-  const [balances, setBalances] = useState<Record<string, bigint>>({ USDC: START_USDC });
+  // Without a pool on the page (tests), the card keeps its own sample balances.
+  const [ownBalances, setOwnBalances] = useState<Record<string, bigint>>({ USDC: START_USDC });
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const shared = usePool();
   const poolState = shared?.pool.status === "ready" ? shared.pool.state : null;
+  // Feature 6: one sample wallet for the whole page, shared with the liquidity card.
+  const balances = shared?.wallet ?? ownBalances;
   const now = useNow();
 
   const token = tokens.find((t) => t.symbol === symbol) ?? tokens[0];
@@ -139,12 +142,15 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
     // Demo mode: no chain call, the same math as the contract runs locally, and the swap is booked
     // into the one shared pool that the pool view shows.
     window.setTimeout(() => {
+      // With a pool on the page, recordSwap also books the swap into the shared sample wallet.
       shared?.recordSwap({ buying, symbol: token.symbol, amountIn, amountOut: quote.amountOut, feeUsdc: quote.feeUsdc });
-      setBalances((prev) => ({
-        ...prev,
-        [inSymbol]: (prev[inSymbol] ?? 0n) - amountIn,
-        [outSymbol]: (prev[outSymbol] ?? 0n) + quote.amountOut,
-      }));
+      if (!shared?.wallet) {
+        setOwnBalances((prev) => ({
+          ...prev,
+          [inSymbol]: (prev[inSymbol] ?? 0n) - amountIn,
+          [outSymbol]: (prev[outSymbol] ?? 0n) + quote.amountOut,
+        }));
+      }
       setReceipt({
         paid: `${formatAmount(amountIn, inDecimals, 4)} ${inSymbol}`,
         got: `${formatAmount(quote.amountOut, outDecimals, 6)} ${outSymbol}`,

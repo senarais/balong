@@ -6,14 +6,21 @@
 // Feature 5: prices stay current. Live mode reads the pool and its feeds again every
 // LIVE_REFRESH_MS while the tab is visible (keeping the last good read if one fails); demo mode
 // gives every sample feed a new round every `demoTickMs`.
+// Feature 6: demo mode also keeps one sample wallet for the whole page (USDC, stock tokens and pool
+// shares), so a stock bought in the swap card can be added to the pool, and adding or withdrawing
+// liquidity is booked into the same pool the other sections show.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DemoStock } from "@/lib/demo-data";
 import type { ModeName } from "@/lib/mode";
+import { applyAdd, applyRemove, SHARE_SYMBOL, type Payout } from "@/lib/liquidity";
 import { applySwap, demoPool, type PoolState, type PoolSwap } from "@/lib/pool";
+import { USDC_DECIMALS } from "@/lib/quote";
 import { ageDemoFeed, seeded, tickDemo } from "@/lib/prices";
 import { readPool, type LiveSettings } from "@/lib/read-pool";
 
 export const LIVE_REFRESH_MS = 30_000;
+/** Demo wallet's starting USDC. */
+export const DEMO_START_USDC = 10_000n * 10n ** BigInt(USDC_DECIMALS);
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 const noSubscribe = () => () => {};
@@ -26,8 +33,14 @@ export type PoolStatus =
 type PoolContextValue = {
   mode: ModeName;
   pool: PoolStatus;
-  /** Demo mode only: books a simulated swap into the shared pool. */
+  /** Demo mode only: books a simulated swap into the shared pool and the sample wallet. */
   recordSwap: (swap: PoolSwap) => void;
+  /** Demo mode: the sample wallet (token symbol or "BLP" -> units). Null in live mode. */
+  wallet: Record<string, bigint> | null;
+  /** Demo mode: adds liquidity from the sample wallet. Returns the shares, or throws the pool's reason. */
+  addLiquidity: (symbol: string, amount: bigint) => bigint;
+  /** Demo mode: burns pool shares from the sample wallet. Returns what was paid out. */
+  removeLiquidity: (shares: bigint) => Payout[];
   reload: () => void;
   /** Unix seconds of the last successful read (live) or price round (demo); null before the first. */
   refreshedAt: number | null;
@@ -67,6 +80,12 @@ export function PoolProvider({
     isLive ? { status: "loading" } : { status: "ready", state: demoState ?? demoPool(stocks) },
   );
   const [attempt, setAttempt] = useState(0);
+  const [wallet, setWallet] = useState<Record<string, bigint>>({ USDC: DEMO_START_USDC });
+  /** The latest pool, for actions that must book and report the same numbers at once. */
+  const poolRef = useRef(pool);
+  useEffect(() => {
+    poolRef.current = pool;
+  }, [pool]);
   const [refreshedAt, setRefreshedAt] = useState<number | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   // "?prices=paused" starts with automatic price updates off (handy for screenshots and checks).
@@ -150,8 +169,43 @@ export function PoolProvider({
           return prev; // the swap card already refuses swaps the pool can't pay
         }
       });
+      const inSymbol = swap.buying ? "USDC" : swap.symbol;
+      const outSymbol = swap.buying ? swap.symbol : "USDC";
+      setWallet((w) => ({ ...w, [inSymbol]: (w[inSymbol] ?? 0n) - swap.amountIn, [outSymbol]: (w[outSymbol] ?? 0n) + swap.amountOut }));
     },
     [isLive],
+  );
+
+  const addLiquidity = useCallback(
+    (symbol: string, amount: bigint) => {
+      const current = poolRef.current;
+      if (isLive || current.status !== "ready") throw new Error("Adding needs a connected wallet");
+      if ((wallet[symbol] ?? 0n) < amount) throw new Error(`Not enough ${symbol}`);
+      const { state, shares } = applyAdd(current.state, symbol, amount);
+      poolRef.current = { status: "ready", state };
+      setPool(poolRef.current);
+      setWallet((w) => ({ ...w, [symbol]: (w[symbol] ?? 0n) - amount, [SHARE_SYMBOL]: (w[SHARE_SYMBOL] ?? 0n) + shares }));
+      return shares;
+    },
+    [isLive, wallet],
+  );
+
+  const removeLiquidity = useCallback(
+    (shares: bigint) => {
+      const current = poolRef.current;
+      if (isLive || current.status !== "ready") throw new Error("Withdrawing needs a connected wallet");
+      if ((wallet[SHARE_SYMBOL] ?? 0n) < shares) throw new Error("Not enough pool shares");
+      const { state, payouts } = applyRemove(current.state, shares);
+      poolRef.current = { status: "ready", state };
+      setPool(poolRef.current);
+      setWallet((w) => {
+        const next: Record<string, bigint> = { ...w, [SHARE_SYMBOL]: (w[SHARE_SYMBOL] ?? 0n) - shares };
+        for (const p of payouts) next[p.symbol] = (next[p.symbol] ?? 0n) + p.amount;
+        return next;
+      });
+      return payouts;
+    },
+    [isLive, wallet],
   );
 
   /** Live: reads again. Before the first good read it shows "loading"; after it, the numbers stay. */
@@ -163,7 +217,21 @@ export function PoolProvider({
 
   return (
     <PoolContext
-      value={{ mode, pool, recordSwap, reload, refreshedAt, refreshError, autoUpdate, setAutoUpdate, nextRound, ageFeed }}
+      value={{
+        mode,
+        pool,
+        recordSwap,
+        wallet: isLive ? null : wallet,
+        addLiquidity,
+        removeLiquidity,
+        reload,
+        refreshedAt,
+        refreshError,
+        autoUpdate,
+        setAutoUpdate,
+        nextRound,
+        ageFeed,
+      }}
     >
       {children}
     </PoolContext>

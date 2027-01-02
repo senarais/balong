@@ -7,6 +7,7 @@ import type { FeedMeta, PricePoint } from "@/lib/prices";
 export const POOL_ABI = parseAbi([
   "struct StockReserve { address token; address feed; bool listed; uint8 tokenDecimals; uint8 feedDecimals; uint256 reserve; uint256 price; bool priceOk; uint256 valueUsdc; uint32 maxPriceAge; uint80 feedRound; int256 feedAnswer; uint256 feedUpdatedAt; }",
   "function poolSnapshot() view returns (uint256 usdcReserve, uint256 feesUsdc, uint256 totalValueUsdc, StockReserve[] items)",
+  "function totalSupply() view returns (uint256)",
 ]);
 const ERC20_ABI = parseAbi(["function symbol() view returns (string)", "function decimals() view returns (uint8)"]);
 // The read side of a Chainlink feed (AggregatorV3Interface); the test feeds have the same functions.
@@ -26,10 +27,12 @@ export async function readPool(settings: LiveSettings, known: DemoStock[]): Prom
     throw new Error(`The RPC is on chain ${chainId}, but the settings say chain ${settings.chainId}.`);
   }
   const pool = getAddress(settings.pool);
-  const [snapshot, usdcDecimals, block] = await Promise.all([
+  const [snapshot, usdcDecimals, block, totalShares] = await Promise.all([
     client.readContract({ address: pool, abi: POOL_ABI, functionName: "poolSnapshot" }),
     client.readContract({ address: getAddress(settings.usdc), abi: ERC20_ABI, functionName: "decimals" }),
     client.getBlock({ blockTag: "latest" }),
+    // Feature 6: pool shares (the pool contract is also the share token).
+    client.readContract({ address: pool, abi: POOL_ABI, functionName: "totalSupply" }),
   ]);
   const [usdcReserve, feesUsdc, , items] = snapshot;
   const symbols = await Promise.all(
@@ -74,6 +77,7 @@ export async function readPool(settings: LiveSettings, known: DemoStock[]): Prom
     usdcReserve,
     feesUsdc,
     usdcDecimals,
+    totalShares,
     feeds,
     clock: { chainTime: Number(block.timestamp), readAt: Math.floor(Date.now() / 1000) },
     tokens: items.map((item, n) => {

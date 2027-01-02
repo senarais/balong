@@ -1,4 +1,5 @@
 import { IssuerCompare } from "@/components/issuer-compare";
+import { LiquiditySection } from "@/components/liquidity-section";
 import { PoolProvider } from "@/components/pool-provider";
 import { PoolSection } from "@/components/pool-section";
 import { PriceBoard } from "@/components/price-board";
@@ -124,6 +125,7 @@ export default async function Home() {
 
       <PriceBoard stocks={DEMO_STOCKS} />
       <PoolSection symbols={tokenRows.map((t) => t.symbol)} />
+      <LiquiditySection />
       <StockDirectory />
       <IssuerCompare stocks={DEMO_STOCKS} />
       </RegistryProvider>
