@@ -1,7 +1,8 @@
 /* Landing and swap pages. Follows design-md/revolut/DESIGN.md from github.com/VoltAgent/awesome-design-md (MIT):
    full black bands against full white ones, no shadows, no gradients, pill buttons, and colour only inside
-   the product (here: one colour per stock). Everything is scoped with :has([data-landing]), because a page's
-   CSS stays loaded after moving to another page; pages without data-landing keep their own look. */
+   the product (here: one colour per stock). Everything is scoped with body:has([data-landing]), so the
+   header, footer and wallet window outside <main> follow it too, while a page without data-landing keeps
+   the old look (a page's CSS stays loaded after moving to another page). */
 @import "@fontsource-variable/inter/opsz.css";
 
 @property --panel {
@@ -35,7 +36,7 @@ body:has([data-landing]) {
 }
 
 /* ---- tokens: a white band, or a white card inside a dark one ---- */
-[data-landing] .light {
+body:has([data-landing]) .light {
   --mist: #f4f4f4;
   --surface: #ffffff;
   --line: #e2e2e7;
@@ -68,36 +69,36 @@ body:has([data-landing]) .max-w-\[1120px\] {
 }
 
 /* ---- type ---- */
-[data-landing] :is(.heading-giant, .heading-large, .heading, .heading-small, .figure-large) {
+body:has([data-landing]) :is(.heading-giant, .heading-large, .heading, .heading-small, .figure-large) {
   font-weight: 500;
   text-wrap: balance;
 }
-[data-landing] .heading-giant {
+body:has([data-landing]) .heading-giant {
   font-size: clamp(44px, 13.8vw, 54px);
   line-height: 0.96;
   letter-spacing: -0.045em;
 }
 @media (min-width: 568px) {
-  [data-landing] .heading-giant {
+  body:has([data-landing]) .heading-giant {
     font-size: clamp(54px, 9.5vw, 136px);
   }
 }
-[data-landing] .heading-large {
+body:has([data-landing]) .heading-large {
   font-size: clamp(40px, 5.7vw, 80px);
   line-height: 1;
   letter-spacing: -0.04em;
 }
-[data-landing] .heading {
+body:has([data-landing]) .heading {
   font-size: clamp(32px, 3.4vw, 48px);
   line-height: 1.08;
   letter-spacing: -0.032em;
 }
-[data-landing] .heading-small {
+body:has([data-landing]) .heading-small {
   font-size: 24px;
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
-[data-landing] .copy {
+body:has([data-landing]) .copy {
   font-size: 18px;
   line-height: 1.5;
   letter-spacing: -0.006em;
@@ -105,7 +106,7 @@ body:has([data-landing]) .max-w-\[1120px\] {
 }
 
 /* ---- pill buttons ---- */
-[data-landing] .btn {
+body:has([data-landing]) .btn {
   display: inline-flex;
   min-height: 48px;
   cursor: pointer;
@@ -124,37 +125,37 @@ body:has([data-landing]) .max-w-\[1120px\] {
     color 160ms ease-out,
     transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-[data-landing] .btn:active {
+body:has([data-landing]) .btn:active {
   transform: scale(0.97);
 }
-[data-landing] .btn-solid {
+body:has([data-landing]) .btn-solid {
   background: var(--moss);
   color: var(--on-moss);
 }
-[data-landing] .btn-outline {
+body:has([data-landing]) .btn-outline {
   border-color: color-mix(in srgb, currentColor 32%, transparent);
   color: inherit;
 }
-[data-landing] .btn-small {
+body:has([data-landing]) .btn-small {
   min-height: 40px;
   padding: 0 18px;
   font-size: 14px;
 }
-[data-landing] .btn:disabled {
+body:has([data-landing]) .btn:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 @media (hover: hover) {
-  [data-landing] .btn-solid:hover:not(:disabled) {
+  body:has([data-landing]) .btn-solid:hover:not(:disabled) {
     background: color-mix(in srgb, var(--moss) 86%, var(--on-moss));
   }
-  [data-landing] .btn-outline:hover:not(:disabled) {
+  body:has([data-landing]) .btn-outline:hover:not(:disabled) {
     border-color: currentColor;
   }
 }
 
 /* ---- hero ---- */
-[data-landing] .pool-scene {
+body:has([data-landing]) .pool-scene {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -162,45 +163,45 @@ body:has([data-landing]) .max-w-\[1120px\] {
   color: #fff;
   height: clamp(640px, calc(100svh - 97px), 1000px);
 }
-[data-landing] .pool-scene canvas,
-[data-landing] .pool-scene picture,
-[data-landing] .pool-scene img {
+body:has([data-landing]) .pool-scene canvas,
+body:has([data-landing]) .pool-scene picture,
+body:has([data-landing]) .pool-scene img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-[data-landing] .pool-scene img {
+body:has([data-landing]) .pool-scene img {
   object-fit: cover;
 }
 
 @media (max-width: 480px) {
-  [data-landing] .btn:not(.btn-small) {
+  body:has([data-landing]) .btn:not(.btn-small) {
     padding: 0 20px;
   }
 }
 
 /* ---- swap panel ---- */
-[data-landing] .stock-panel {
+body:has([data-landing]) .stock-panel {
   background: var(--panel);
   color: #000;
   transition: --panel 420ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* The card inside the panel lies flat on it: no shadow, no second border. */
-[data-landing] .card-swap > * {
+body:has([data-landing]) .card-swap > * {
   box-shadow: none;
 }
 
-[data-landing] .card-swap button.w-full {
+body:has([data-landing]) .card-swap button.w-full {
   border-radius: 9999px;
 }
-[data-landing] .bg-\[\#2775ca\] {
+body:has([data-landing]) .bg-\[\#2775ca\] {
   background: var(--cobalt);
 }
 
 /* ---- the one cobalt card ---- */
-[data-landing] .card-cobalt {
+body:has([data-landing]) .card-cobalt {
   --ink: #ffffff;
   --ink-soft: rgb(255 255 255 / 0.86);
   --line: rgb(255 255 255 / 0.3);
@@ -208,7 +209,7 @@ body:has([data-landing]) .max-w-\[1120px\] {
   background: var(--cobalt);
   color: #fff;
 }
-[data-landing] .label-pill {
+body:has([data-landing]) .label-pill {
   display: inline-flex;
   flex: none;
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
@@ -219,13 +220,13 @@ body:has([data-landing]) .max-w-\[1120px\] {
 }
 
 /* ---- pool tank: USDC beside the stocks on wide screens, above them on phones ---- */
-[data-landing] .tank {
+body:has([data-landing]) .tank {
   display: flex;
   height: 480px;
   overflow: hidden;
   border-radius: 28px;
 }
-[data-landing] .tank-usdc {
+body:has([data-landing]) .tank-usdc {
   display: flex;
   width: var(--usdc);
   flex: none;
@@ -234,11 +235,11 @@ body:has([data-landing]) .max-w-\[1120px\] {
   padding: 32px;
   transition: width 700ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-[data-landing] .tank-stocks {
+body:has([data-landing]) .tank-stocks {
   position: relative;
   flex: 1;
 }
-[data-landing] .tank-stocks > li {
+body:has([data-landing]) .tank-stocks > li {
   position: absolute;
   left: var(--along);
   top: var(--across);
@@ -248,21 +249,21 @@ body:has([data-landing]) .max-w-\[1120px\] {
   transition: all 700ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 @media (max-width: 767px) {
-  [data-landing] .tank {
+  body:has([data-landing]) .tank {
     height: auto;
     flex-direction: column;
     border-radius: 20px;
   }
-  [data-landing] .tank-usdc {
+  body:has([data-landing]) .tank-usdc {
     width: 100%;
     height: 250px;
     padding: 24px;
   }
-  [data-landing] .tank-stocks {
+  body:has([data-landing]) .tank-stocks {
     height: 480px;
     flex: none;
   }
-  [data-landing] .tank-stocks > li {
+  body:has([data-landing]) .tank-stocks > li {
     left: var(--across);
     top: var(--along);
     width: var(--part);
@@ -272,10 +273,10 @@ body:has([data-landing]) .max-w-\[1120px\] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-landing] .btn,
-  [data-landing] .tank-usdc,
-  [data-landing] .tank-stocks > li,
-  [data-landing] .stock-panel {
+  body:has([data-landing]) .btn,
+  body:has([data-landing]) .tank-usdc,
+  body:has([data-landing]) .tank-stocks > li,
+  body:has([data-landing]) .stock-panel {
     transition: none;
   }
 }

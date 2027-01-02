@@ -4,7 +4,9 @@
 // https://21st.dev/community/components/ravikatiyar162/connect-wallet-modal (its source needs a 21st.dev
 // account, so the dialog is rebuilt here following its shape: a modal card with a title, a list of
 // wallet rows with icon, name and hint, entrance animation for the list, and a short note at the
-// bottom). Recolored to the Balong palette; Balong's own note replaces the terms links.
+// bottom). Balong's own note replaces the terms links. Look: design-md/revolut/DESIGN.md (awesome-design-md,
+// MIT): a flat white card with no shadow, bold tight title, wallet rows as pills with the real logo.
+// Picture looked at (nothing copied): the "Connect a wallet" window of app.uniswap.org.
 import { ChevronRight, ShieldCheck, Wallet, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
@@ -17,8 +19,8 @@ function WalletIcon({ id, name }: { id: string; name: string }) {
       <span
         aria-hidden="true"
         className={cn(
-          "grid size-10 place-items-center rounded-[12px]",
-          id === "demo" ? "bg-koi-light text-koi-dark" : "bg-foam text-moss-dark",
+          "grid size-11 place-items-center rounded-full",
+          id === "demo" ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-line",
         )}
       >
         <Wallet className="size-5" />
@@ -28,7 +30,7 @@ function WalletIcon({ id, name }: { id: string; name: string }) {
   // MetaMask's own fox (public/logos/SOURCES.md), only when the option names MetaMask; any other
   // browser wallet keeps the plain wallet mark above so it never looks like MetaMask.
   return (
-    <span aria-hidden="true" className="grid size-10 place-items-center rounded-[12px] bg-[#fdecdc]">
+    <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-white ring-1 ring-line">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logos/wallets/metamask-fox.svg" alt="" width={26} height={26} className="size-6.5" />
     </span>
@@ -63,7 +65,7 @@ export function ConnectWalletModal() {
       {open && (
         <motion.div
           key="backdrop"
-          className="fixed inset-0 z-50 grid place-items-end bg-deep/50 p-3 backdrop-blur-[2px] sm:place-items-center"
+          className="fixed inset-0 z-50 grid place-items-end bg-black/60 p-3 sm:place-items-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -76,7 +78,7 @@ export function ConnectWalletModal() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="connect-title"
-            className="w-full max-w-[400px] rounded-[24px] border border-line bg-surface p-5 shadow-[0_24px_60px_-20px_rgb(14_43_39/0.45)]"
+            className="light w-full max-w-[420px] rounded-[28px] bg-white p-6 text-ink"
             initial={{ y: 24, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 16, opacity: 0 }}
@@ -84,10 +86,10 @@ export function ConnectWalletModal() {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="connect-title" className="text-[19px] font-semibold">
+                <h2 id="connect-title" className="text-[26px] leading-tight font-semibold tracking-[-0.02em]">
                   Connect a wallet
                 </h2>
-                <p className="mt-1 text-[13px] text-ink-soft">
+                <p className="mt-2 text-[14px] text-ink-soft">
                   {wallet.kind === "demo" ? "Demo mode: the sample wallet holds made-up test funds." : `Balong works on ${wallet.chainName}.`}
                 </p>
               </div>
@@ -95,7 +97,7 @@ export function ConnectWalletModal() {
                 type="button"
                 onClick={wallet.closePicker}
                 aria-label="Close"
-                className="grid size-8 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-mist"
+                className="grid size-10 cursor-pointer place-items-center rounded-full bg-mist text-ink hover:bg-line"
               >
                 <X className="size-4" />
               </button>
@@ -109,15 +111,15 @@ export function ConnectWalletModal() {
                     disabled={!o.available || connecting}
                     onClick={() => void wallet.connect(o.id)}
                     className={cn(
-                      "group flex w-full items-center gap-3 rounded-[16px] border border-line p-3 text-left transition",
+                      "group flex w-full items-center gap-3 rounded-full bg-mist p-2 pr-5 text-left transition",
                       o.available
-                        ? "cursor-pointer hover:-translate-y-0.5 hover:border-moss/60 hover:bg-foam/40"
+                        ? "cursor-pointer hover:bg-line"
                         : "cursor-not-allowed opacity-60",
                     )}
                   >
                     <WalletIcon id={o.id} name={o.name} />
                     <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{o.name}</span>
+                      <span className="block text-[16px] font-medium">{o.name}</span>
                       <span className="block text-[13px] text-ink-soft">{connecting && o.available ? "Connecting…" : o.detail}</span>
                     </span>
                     {o.available && <ChevronRight aria-hidden="true" className="size-4 text-ink-soft transition group-hover:translate-x-0.5" />}
@@ -127,7 +129,7 @@ export function ConnectWalletModal() {
             </ul>
 
             {wallet.error && (
-              <p role="alert" className="mt-3 rounded-[12px] bg-loss/10 px-3 py-2 text-[13px] text-loss">
+              <p role="alert" className="mt-3 rounded-[16px] bg-loss/10 px-4 py-2.5 text-[13px] text-loss">
                 {wallet.error}
               </p>
             )}
@@ -138,7 +140,7 @@ export function ConnectWalletModal() {
             )}
 
             <p className="mt-5 flex gap-2 border-t border-line pt-4 text-[12px] text-ink-soft">
-              <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-moss" />
+              <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-ink" />
               Your wallet signs every transaction itself. Balong never sees or stores your private key, and asks before
               moving any token.
             </p>
