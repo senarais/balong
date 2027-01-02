@@ -10,9 +10,9 @@
 // - Your position: Magic UI "Magic Card" (MIT) with Magic UI "Number Ticker" (MIT) for its value.
 // - Your activity: Magic UI "Animated List" (MIT), newest on top.
 // - Beam while a deposit or withdrawal runs: Magic UI "Border Beam" (MIT), reused.
-// Demo mode books everything into the shared sample pool and wallet. Live mode reads the pool's
-// shares from the contract; adding and withdrawing need the wallet, which is the next feature.
-import { Check } from "lucide-react";
+// Demo mode books everything into the shared sample pool and wallet. Live mode (feature 7) sends
+// each deposit and withdrawal from the user's own connected wallet.
+import { Check, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { usePool } from "@/components/pool-provider";
 import { TokenIcon } from "@/components/token-icon";
@@ -21,6 +21,7 @@ import { BorderBeam } from "@/components/ui/border-beam";
 import { MagicCard } from "@/components/ui/magic-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { Pill } from "@/components/ui/pill";
+import { useWallet } from "@/components/wallet-provider";
 import {
   SHARE_DECIMALS,
   SHARE_SYMBOL,
@@ -32,14 +33,37 @@ import {
   type Payout,
 } from "@/lib/liquidity";
 import type { PoolState } from "@/lib/pool";
-import { STOCK_DECIMALS, USDC_DECIMALS, formatAmount, parseAmount } from "@/lib/quote";
+import { STOCK_DECIMALS, USDC_DECIMALS, formatAmount, minOut, parseAmount } from "@/lib/quote";
 import { cn } from "@/lib/utils";
+import { SLIPPAGE_BPS } from "@/lib/wallet";
 
 const usd2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const toNumber = (units: bigint, decimals: number) => Number(units) / 10 ** decimals;
 const PRESETS = [25n, 50n, 75n, 100n] as const;
 
 type Activity = { id: number; text: string; detail: string };
+type Receipt = { text: string; explorer: string | null; ok: boolean };
+type Gate = { problem: string | null; action: { label: string; run: () => void } | null };
+
+/**
+ * The wallet the liquidity card uses (feature 7): the connected wallet's balances, or the page's
+ * sample wallet when no wallet is on the page (tests). `gate` says what must happen before a
+ * deposit or withdrawal: connect, switch network, or wait for the balances.
+ */
+function useLiquidityWallet(): { balances: Record<string, bigint> | null; gate: Gate; live: boolean } {
+  const shared = usePool();
+  const wallet = useWallet();
+  const live = shared?.mode !== "contoh";
+  if (!wallet) {
+    const balances = live ? null : (shared?.wallet ?? null);
+    return { balances, gate: { problem: balances ? null : "Connect a wallet", action: null }, live };
+  }
+  if (wallet.status !== "connected") return { balances: null, gate: { problem: null, action: { label: "Connect wallet", run: wallet.openPicker } }, live };
+  if (wallet.wrongChain)
+    return { balances: null, gate: { problem: null, action: { label: `Switch to ${wallet.chainName}`, run: () => void wallet.switchChain() } }, live };
+  if (!wallet.balances) return { balances: null, gate: { problem: "Reading your wallet…", action: null }, live };
+  return { balances: wallet.balances, gate: { problem: null, action: null }, live };
+}
 
 export function LiquiditySection() {
   const shared = usePool();
@@ -69,7 +93,7 @@ export function LiquiditySection() {
               or the pool is paused.
             </li>
           </ul>
-          <Position state={state} wallet={shared.wallet} activity={activity} />
+          <Position state={state} activity={activity} />
         </div>
         <LiquidityCard state={state} log={log} />
       </div>
@@ -84,15 +108,9 @@ function sharePrice(state: PoolState): number | null {
   return toNumber(pv.value, state.usdcDecimals) / toNumber(state.totalShares, SHARE_DECIMALS);
 }
 
-function Position({
-  state,
-  wallet,
-  activity,
-}: {
-  state: PoolState | null;
-  wallet: Record<string, bigint> | null;
-  activity: Activity[];
-}) {
+function Position({ state, activity }: { state: PoolState | null; activity: Activity[] }) {
+  const { balances: wallet, live } = useLiquidityWallet();
+  const connected = useWallet();
   const shares = wallet?.[SHARE_SYMBOL] ?? 0n;
   const value = state && wallet ? valueOfShares(state, shares) : null;
   const price = state ? sharePrice(state) : null;
@@ -103,7 +121,11 @@ function Position({
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-[17px] font-semibold">Your position</h3>
         {wallet ? (
-          <span className="rounded-full bg-koi-muda px-2.5 py-1 text-[12px] font-medium text-koi-tua">Sample wallet</span>
+          live ? (
+            <span className="rounded-full bg-riak px-2.5 py-1 text-[12px] font-medium text-lumut-tua">Your wallet</span>
+          ) : (
+            <span className="rounded-full bg-koi-muda px-2.5 py-1 text-[12px] font-medium text-koi-tua">Sample wallet</span>
+          )
         ) : (
           <span className="rounded-full bg-riak px-2.5 py-1 text-[12px] font-medium text-lumut-tua">Needs a wallet</span>
         )}
@@ -115,7 +137,7 @@ function Position({
           <dl className="mt-5 grid grid-cols-2 gap-4">
             <div>
               <dt className="text-[13px] text-tinta-lembut">Worth now</dt>
-              <dd className="angka text-[26px] font-semibold">
+              <dd className="angka text-[26px] font-semibold whitespace-nowrap">
                 {!wallet ? (
                   "-"
                 ) : valueNumber === null ? (
@@ -145,7 +167,12 @@ function Position({
           </dl>
           {!wallet && (
             <p className="mt-4 text-[13px] text-tinta-lembut">
-              Your own shares show here once a wallet is connected, which is the next feature.
+              Your own shares show here once you connect a wallet.
+              {connected && connected.status !== "connected" && (
+                <button type="button" onClick={connected.openPicker} className="ml-1 cursor-pointer font-medium text-lumut hover:underline">
+                  Connect wallet
+                </button>
+              )}
             </p>
           )}
         </>
@@ -171,7 +198,8 @@ function LiquidityCard({ state, log }: { state: PoolState | null; log: (text: st
   const shared = usePool();
   const [tab, setTab] = useState<"add" | "withdraw">("add");
   const [busy, setBusy] = useState(false);
-  const [receipt, setReceipt] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const wallet = useWallet();
   if (!shared) return null;
   return (
     <div className="relative w-full max-w-[440px] overflow-hidden rounded-[24px] border border-garis bg-permukaan p-3 shadow-[0_12px_40px_-12px_rgb(14_43_39/0.18)]">
@@ -210,15 +238,33 @@ function LiquidityCard({ state, log }: { state: PoolState | null; log: (text: st
           <WithdrawPanel state={state} busy={busy} setBusy={setBusy} setReceipt={setReceipt} log={log} />
         )}
       </div>
-      {receipt && (
-        <div role="status" className="mt-3 flex gap-3 rounded-[16px] bg-riak/60 p-3 text-[13px]">
-          <Check className="mt-0.5 size-4 shrink-0 text-lumut" aria-hidden="true" />
-          <p>{receipt}</p>
-        </div>
+      {busy && wallet?.step && (
+        <p role="status" className="mt-3 px-2 text-[13px] text-tinta-lembut">
+          {wallet.step}
+        </p>
       )}
-      {shared.mode !== "contoh" && (
+      {receipt &&
+        (receipt.ok ? (
+          <div role="status" className="mt-3 flex gap-3 rounded-[16px] bg-riak/60 p-3 text-[13px]">
+            <Check className="mt-0.5 size-4 shrink-0 text-lumut" aria-hidden="true" />
+            <p>
+              {receipt.text}
+              {receipt.explorer && (
+                <a href={receipt.explorer} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 font-medium text-lumut hover:underline">
+                  View on Etherscan
+                  <ExternalLink aria-hidden="true" className="size-3" />
+                </a>
+              )}
+            </p>
+          </div>
+        ) : (
+          <p role="alert" className="mt-3 rounded-[12px] bg-turun/10 px-3 py-2 text-[13px] text-turun">
+            {receipt.text}
+          </p>
+        ))}
+      {shared.mode !== "contoh" && wallet?.status === "connected" && !wallet.wrongChain && (
         <p className="mt-3 px-2 text-[13px] text-tinta-lembut">
-          Adding and withdrawing need a connected wallet, which is the next feature. Demo mode lets you try both now.
+          Your wallet asks you to approve the token once, then to confirm. Test tokens only.
         </p>
       )}
     </div>
@@ -229,13 +275,14 @@ type PanelProps = {
   state: PoolState;
   busy: boolean;
   setBusy: (b: boolean) => void;
-  setReceipt: (r: string | null) => void;
+  setReceipt: (r: Receipt | null) => void;
   log: (text: string, detail: string) => void;
 };
 
 function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
   const shared = usePool()!;
-  const wallet = shared.wallet;
+  const connected = useWallet();
+  const { balances: wallet, gate, live } = useLiquidityWallet();
   const assets = [
     { symbol: "USDC", label: "USD Coin", decimals: state.usdcDecimals },
     ...state.tokens.filter((t) => t.listed).map((t) => ({ symbol: t.symbol, label: t.issuer, decimals: t.tokenDecimals })),
@@ -251,7 +298,7 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
 
   let problem: string | null = null;
   if (preview && !preview.ok) problem = preview.reason;
-  else if (!wallet) problem = "Wallet connection comes next";
+  else if (gate.problem || gate.action) problem = gate.problem;
   else if (amountText !== "" && amount === null) problem = "Enter a valid amount";
   else if (!amount) problem = "Enter an amount";
   else if (amount > balance) problem = `Not enough ${asset.symbol}`;
@@ -259,8 +306,28 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
   const token = state.tokens.find((t) => t.symbol === asset.symbol);
   if (!problem && token && !token.priceOk) problem = `${token.ticker} price too old, adding paused`;
 
+  async function addLive(amount: bigint, expected: bigint) {
+    if (!connected) return;
+    setBusy(true);
+    setReceipt(null);
+    try {
+      const done = await connected.addLiquidity(asset.symbol, amount, minOut(expected, SLIPPAGE_BPS));
+      const paid = `${formatAmount(amount, asset.decimals, 4)} ${asset.symbol}`;
+      const got = `${formatAmount(done.shares, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}`;
+      setReceipt({ text: `Deposit done. Added ${paid}, got ${got}.`, explorer: done.explorer, ok: true });
+      log(`Added ${paid}`, `+${got}`);
+      setAmountText("");
+    } catch (err) {
+      setReceipt({ text: err instanceof Error ? err.message : String(err), explorer: null, ok: false });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function add() {
+    if (gate.action) return gate.action.run();
     if (problem || !amount || !preview?.ok) return;
+    if (live) return void addLive(amount, preview.shares);
     setBusy(true);
     setReceipt(null);
     window.setTimeout(() => {
@@ -268,11 +335,15 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
         const shares = shared.addLiquidity(asset.symbol, amount);
         const paid = `${formatAmount(amount, asset.decimals, 4)} ${asset.symbol}`;
         const got = `${formatAmount(shares, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}`;
-        setReceipt(`Simulated deposit done. Added ${paid}, got ${got}. Fee ${usd2.format(toNumber(preview.feeUsdc, state.usdcDecimals))} stays in the pool.`);
+        setReceipt({
+          text: `Simulated deposit done. Added ${paid}, got ${got}. Fee ${usd2.format(toNumber(preview.feeUsdc, state.usdcDecimals))} stays in the pool.`,
+          explorer: null,
+          ok: true,
+        });
         log(`Added ${paid}`, `+${got}`);
         setAmountText("");
       } catch (err) {
-        setReceipt(err instanceof Error ? err.message : String(err));
+        setReceipt({ text: err instanceof Error ? err.message : String(err), explorer: null, ok: false });
       }
       setBusy(false);
     }, 900);
@@ -370,10 +441,10 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
       <button
         type="button"
         onClick={add}
-        disabled={Boolean(problem) || busy}
+        disabled={!(gate.action && !problem) && (Boolean(problem) || busy)}
         className="mt-4 h-[52px] w-full cursor-pointer rounded-[14px] bg-lumut text-[17px] font-semibold text-white transition hover:bg-lumut-tua disabled:cursor-not-allowed disabled:bg-riak disabled:text-tinta-lembut"
       >
-        {busy ? "Adding…" : (problem ?? (shared.mode === "contoh" ? "Add liquidity (demo)" : "Add liquidity"))}
+        {busy ? "Adding…" : (problem ?? gate.action?.label ?? (shared.mode === "contoh" ? "Add liquidity (demo)" : "Add liquidity"))}
       </button>
     </>
   );
@@ -381,14 +452,15 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
 
 function WithdrawPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
   const shared = usePool()!;
-  const wallet = shared.wallet;
+  const connected = useWallet();
+  const { balances: wallet, gate, live } = useLiquidityWallet();
   const owned = wallet?.[SHARE_SYMBOL] ?? 0n;
   const [sharesText, setSharesText] = useState("");
   const shares = parseAmount(sharesText, SHARE_DECIMALS);
   const payouts: Payout[] = shares ? previewRemove(state, shares).filter((p) => p.amount > 0n) : [];
 
   let problem: string | null = null;
-  if (!wallet) problem = "Wallet connection comes next";
+  if (gate.problem || gate.action) problem = gate.problem;
   else if (owned === 0n) problem = "No pool shares yet";
   else if (sharesText !== "" && shares === null) problem = "Enter a valid amount";
   else if (!shares) problem = "Enter an amount";
@@ -401,19 +473,41 @@ function WithdrawPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
     setReceipt(null);
   }
 
+  async function withdrawLive(shares: bigint) {
+    if (!connected) return;
+    setBusy(true);
+    setReceipt(null);
+    try {
+      const done = await connected.removeLiquidity(shares);
+      const list = done.payouts
+        .filter((p) => p.amount > 0n)
+        .map((p) => `${formatAmount(p.amount, p.decimals, p.symbol === "USDC" ? 2 : 4)} ${p.symbol}`)
+        .join(", ");
+      setReceipt({ text: `Withdrawal done. Burned ${formatAmount(shares, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}, got ${list}.`, explorer: done.explorer, ok: true });
+      log(`Withdrew ${formatAmount(shares, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}`, list);
+      setSharesText("");
+    } catch (err) {
+      setReceipt({ text: err instanceof Error ? err.message : String(err), explorer: null, ok: false });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function withdraw() {
+    if (gate.action) return gate.action.run();
     if (problem || !shares) return;
+    if (live) return void withdrawLive(shares);
     setBusy(true);
     setReceipt(null);
     window.setTimeout(() => {
       try {
         const paid = shared.removeLiquidity(shares).filter((p) => p.amount > 0n);
         const list = paid.map((p) => `${formatAmount(p.amount, p.decimals, p.symbol === "USDC" ? 2 : 4)} ${p.symbol}`).join(", ");
-        setReceipt(`Simulated withdrawal done. Burned ${formatAmount(shares, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}, got ${list}.`);
+        setReceipt({ text: `Simulated withdrawal done. Burned ${formatAmount(shares, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}, got ${list}.`, explorer: null, ok: true });
         log(`Withdrew ${formatAmount(shares, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}`, list);
         setSharesText("");
       } catch (err) {
-        setReceipt(err instanceof Error ? err.message : String(err));
+        setReceipt({ text: err instanceof Error ? err.message : String(err), explorer: null, ok: false });
       }
       setBusy(false);
     }, 900);
@@ -473,10 +567,10 @@ function WithdrawPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
       <button
         type="button"
         onClick={withdraw}
-        disabled={Boolean(problem) || busy}
+        disabled={!(gate.action && !problem) && (Boolean(problem) || busy)}
         className="mt-4 h-[52px] w-full cursor-pointer rounded-[14px] bg-lumut text-[17px] font-semibold text-white transition hover:bg-lumut-tua disabled:cursor-not-allowed disabled:bg-riak disabled:text-tinta-lembut"
       >
-        {busy ? "Withdrawing…" : (problem ?? (shared.mode === "contoh" ? "Withdraw (demo)" : "Withdraw"))}
+        {busy ? "Withdrawing…" : (problem ?? gate.action?.label ?? (shared.mode === "contoh" ? "Withdraw (demo)" : "Withdraw"))}
       </button>
     </>
   );

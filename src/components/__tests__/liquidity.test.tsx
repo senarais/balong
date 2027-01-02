@@ -130,8 +130,8 @@ describe("add and withdraw liquidity (demo mode)", () => {
     expect(screen.getByText("$1.000000")).toBeTruthy();
     expect(screen.getByText("Needs a wallet")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Amount of USDC to add"), { target: { value: "100" } });
-    expect(screen.getByRole("button", { name: "Wallet connection comes next" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Connect a wallet" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("tab", { name: "Withdraw" }));
-    expect(screen.getByRole("button", { name: "Wallet connection comes next" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Connect a wallet" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
