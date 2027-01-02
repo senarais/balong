@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@import "@fontsource/schibsted-grotesk/400.css";
+@import "@fontsource/schibsted-grotesk/500.css";
+@import "@fontsource/schibsted-grotesk/600.css";
+@import "@fontsource/schibsted-grotesk/700.css";
+
+/* Balong palette: see design.md (pond / kolam). */
+:root {
+  --kabut: #f3f6f2;
+  --permukaan: #ffffff;
+  --garis: #d9e3dc;
+  --tinta: #11302c;
+  --tinta-lembut: #5b716b;
+  --lumut: #1d6b57;
+  --lumut-tua: #155444;
+  --riak: #d7eae2;
+  --koi: #e9a23b;
+  --koi-muda: #fbebd0;
+  --koi-tua: #7a4e0e;
+  --dalam: #0e2b27;
+  --dalam-teks: #e8f1ec;
+  --naik: #1e8a5a;
+  --turun: #c2453d;
+
+  /* names the copied component code expects */
+  --background: var(--kabut);
+  --foreground: var(--tinta);
+}
+
+@theme inline {
+  --color-kabut: var(--kabut);
+  --color-permukaan: var(--permukaan);
+  --color-garis: var(--garis);
+  --color-tinta: var(--tinta);
+  --color-tinta-lembut: var(--tinta-lembut);
+  --color-lumut: var(--lumut);
+  --color-lumut-tua: var(--lumut-tua);
+  --color-riak: var(--riak);
+  --color-koi: var(--koi);
+  --color-koi-muda: var(--koi-muda);
+  --color-koi-tua: var(--koi-tua);
+  --color-dalam: var(--dalam);
+  --color-dalam-teks: var(--dalam-teks);
+  --color-naik: var(--naik);
+  --color-turun: var(--turun);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--garis);
+  --color-muted: var(--riak);
+  --color-muted-foreground: var(--tinta-lembut);
+
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-kartu: 24px;
+  --radius-kotak: 16px;
+  --radius-tombol: 14px;
+
+  /* Magic UI keyframes (MIT): ripple, orbiting-circles, marquee */
+  --animate-ripple: ripple var(--duration, 2s) ease calc(var(--i, 0) * 0.2s) infinite;
+  --animate-orbit: orbit calc(var(--duration) * 1s) linear infinite;
+  --animate-marquee: marquee var(--duration) infinite linear;
+  --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
+
+  @keyframes ripple {
+    0%,
+    100% {
+      transform: translate(-50%, -50%) scale(1);
+    }
+    50% {
+      transform: translate(-50%, -50%) scale(0.9);
+    }
+  }
+  @keyframes orbit {
+    0% {
+      transform: rotate(calc(var(--angle) * 1deg)) translateY(calc(var(--radius) * 1px))
+        rotate(calc(var(--angle) * -1deg));
+    }
+    100% {
+      transform: rotate(calc(var(--angle) * 1deg + 360deg)) translateY(calc(var(--radius) * 1px))
+        rotate(calc((var(--angle) * -1deg) - 360deg));
+    }
+  }
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-100% - var(--gap)));
+    }
+  }
+  @keyframes marquee-vertical {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(calc(-100% - var(--gap)));
+    }
+  }
+}
+
+html {
+  background: var(--kabut);
+  color: var(--tinta);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 0;
+}
+
+.angka {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lumut);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
