@@ -159,7 +159,7 @@ because it needs a project id key.
 the pool reads for it (feed, latest round, price age limit, amount in the pool, token contract,
 issuer, official list state), and the swap card beside it. "Every tradable token" lists the rest
 with Buy and Sell buttons; the choice goes into the address (`/swap?token=NVDAon&side=sell`), so a
-link opens the same token and direction. The price ribbon on the home page links each stock here,
+link opens the same token and direction. The issuer list on the home page links each token here,
 and the Overview / Swap menu sits in the header (at the bottom of the screen on phones). Demo and
 live mode work the same way as on the home page.
 
