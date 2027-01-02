@@ -12,8 +12,21 @@ to the same DESIGN.md so the site reads as one product. For each page, real webs
 references by looking at them only (no code, text, logos or images are taken); the references and
 what was taken from each are recorded below as each page lands.
 
-The sections after this one describe the original (pre-redesign) system, which the Swap and History
-pages and the shared parts still use until their redesign.
+### Swap page (Jan 3, 2027)
+
+- Black band: the stock name as a large heading, pill buttons to switch stock, then one rounded panel in
+  the stock's color holding the big price, change and freshness pills on the left and the working swap
+  card (white, flat) on the right. A stale or missing price shows as a black alert inside the panel.
+- White band: the price chart drawn as a single line with no fill, then the facts as a strip of figures
+  split by thin lines (four across on desktop, two on tablets, one on phones).
+- Black band: every tradable token as a plain table with thin row lines and pill Buy and Sell buttons;
+  the selected token carries a "Selected" tag in its stock's color. Phones get stacked rows.
+- References, looked at only: app.uniswap.org (the swap as the main object of the page) and
+  app.uniswap.org/explore (a row of figures split by thin lines, a plain token table).
+  robinhood.com and kraken.com were wanted as references but could not be opened.
+
+The sections after this one describe the original (pre-redesign) system, which the History page and the
+shared parts still use until their redesign.
 
 ## Big idea (original)
 "Balong" means fish pond in Sundanese. The product is one shared liquidity pool where many tokenized

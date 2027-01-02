@@ -1,3 +1,4 @@
+import "../landing.css";
 import type { Metadata } from "next";
 import { RegistryProvider } from "@/components/registry-provider";
 import { SwapWorkspace } from "@/components/swap-workspace";

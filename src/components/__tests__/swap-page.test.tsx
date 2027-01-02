@@ -97,6 +97,18 @@ describe("swap page, demo mode", () => {
     expect(screen.getByRole("heading", { name: "NVIDIA" })).toBeTruthy();
   });
 
+  it("the stock buttons switch the stock and keep the side", async () => {
+    vi.useFakeTimers();
+    renderPage({ symbol: "NVDAon", buying: false });
+    await settle();
+    const group = screen.getByRole("group", { name: "Stock in focus" });
+    expect(within(group).getByRole("button", { name: "NVDA" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(group).getByRole("button", { name: "AAPL" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Apple" })).toBeTruthy();
+    expect(within(group).getByRole("button", { name: "AAPL" }).getAttribute("aria-pressed")).toBe("true");
+    expect(window.location.search).toMatch(/^\?token=AAPL(on|x)&side=sell$/);
+  });
+
   it("the chart reads each round from the keyboard", async () => {
     vi.useFakeTimers();
     renderPage({ symbol: "NVDAon", buying: true });

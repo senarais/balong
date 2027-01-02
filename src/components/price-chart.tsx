@@ -32,12 +32,15 @@ export function PriceChart({
   decimals,
   ticker,
   stopped,
+  flat = false,
   className,
 }: {
   history: PricePoint[];
   decimals: number;
   ticker: string;
   stopped: boolean;
+  /** No fill under the line and no shadow on the tooltip (the swap page's flat look). */
+  flat?: boolean;
   className?: string;
 }) {
   const gradientId = useId();
@@ -193,7 +196,7 @@ export function PriceChart({
               </text>
             </>
           )}
-          {area && <path d={area} fill={`url(#${gradientId})`} />}
+          {area && !flat && <path d={area} fill={`url(#${gradientId})`} />}
           {line && (
             <path
               d={line}
@@ -216,7 +219,7 @@ export function PriceChart({
         {focus && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-2 rounded-[12px] whitespace-nowrap border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_10px_24px_-14px_rgb(14_43_39/0.5)]"
+            className={cn("pointer-events-none absolute top-2 rounded-[12px] whitespace-nowrap border border-line bg-surface px-3 py-2 text-[12px]", !flat && "shadow-[0_10px_24px_-14px_rgb(14_43_39/0.5)]")}
             style={
               focus.x > W * 0.6
                 ? { right: `${((W - focus.x) / W) * 100 + 2}%` }
