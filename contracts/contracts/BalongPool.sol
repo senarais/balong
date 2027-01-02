@@ -123,6 +123,7 @@ contract BalongPool is ERC20, Ownable2Step, Pausable, ReentrancyGuard {
     error PriceUnavailable(address token);
     error EmptyPool();
     error BadMinimums(uint256 given, uint256 expected);
+    error InvalidToken(address token);
 
     constructor(address usdc_, address owner_) ERC20("Balong Pool Share", "BLP") Ownable(owner_) {
         if (usdc_ == address(0)) revert ZeroAddress();
@@ -138,6 +139,8 @@ contract BalongPool is ERC20, Ownable2Step, Pausable, ReentrancyGuard {
     function listStock(address token, address feed, uint32 maxPriceAge) external onlyOwner {
         if (token == address(0) || feed == address(0)) revert ZeroAddress();
         if (token == address(usdc)) revert AlreadyListed(token);
+        // The pool's own share token can't be a stock: its value comes from the pool itself.
+        if (token == address(this)) revert InvalidToken(token);
         if (stocks[token].listed) revert AlreadyListed(token);
         if (maxPriceAge == 0 || maxPriceAge > MAX_PRICE_AGE_LIMIT) revert BadPriceAge();
         bool known = _known[token];
@@ -278,7 +281,8 @@ contract BalongPool is ERC20, Ownable2Step, Pausable, ReentrancyGuard {
     {
         _checkCommon(amount, recipient, deadline);
         if (token != address(usdc)) _listed(token);
-        // Value the pool before the tokens arrive, then count what actually arrived.
+        // Count what actually arrived. The pool is valued from `reserveOf`, which doesn't include
+        // this deposit until after the shares are worked out.
         uint256 received = _pull(IERC20(token), amount);
         uint256 valueUsdc;
         uint256 feeUsdc;
@@ -329,13 +333,17 @@ contract BalongPool is ERC20, Ownable2Step, Pausable, ReentrancyGuard {
         if (minAmounts.length != 0 && minAmounts.length != tokens.length) {
             revert BadMinimums(minAmounts.length, tokens.length);
         }
-        _burn(msg.sender, shares);
+        // Every check and every reserve change comes before the first transfer, so a token that
+        // calls out during a transfer never shows anyone a half-updated pool (where the supply has
+        // dropped but some reserves haven't, and a share looks worth more than it is).
         for (uint256 i; i < tokens.length; ++i) {
             uint256 out = amounts[i];
             if (minAmounts.length != 0 && out < minAmounts[i]) revert Slippage(out, minAmounts[i]);
-            if (out == 0) continue;
             reserveOf[tokens[i]] -= out;
-            IERC20(tokens[i]).safeTransfer(recipient, out);
+        }
+        _burn(msg.sender, shares);
+        for (uint256 i; i < tokens.length; ++i) {
+            if (amounts[i] != 0) IERC20(tokens[i]).safeTransfer(recipient, amounts[i]);
         }
         emit LiquidityRemoved(msg.sender, recipient, shares, amounts[0]);
     }
