@@ -97,6 +97,13 @@ Setiap section wajib ambil komponen dari situs komponen, diwarnai ulang ke palet
 | Kartu "About TSLAx" (feed, ronde terakhir, umur harga, isi pool, alamat kontrak, issuer, status daftar resmi) | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | dipakai ulang (fitur 8) |
 | Daftar "Every tradable token" dengan tombol Buy / Sell per baris, bisa diurut; di HP jadi kartu | Table | Kibo UI https://www.kibo-ui.com/components/table | MIT | hanya ikut bentuknya seperti tabel daftar resmi di fitur 3 (header bisa diklik, sel nama dengan ikon dan baris abu-abu) (fitur 8) |
 | Kartu swap di sisi kanan, menempel saat digulir | Swap Ticket | 21st.dev (link di atas) | MIT | dipakai ulang, kini mengikuti token dan arah dari alamat halaman (`?token=…&side=buy` atau `side=sell`) (fitur 8) |
+| Menu halaman kini punya tab History | Tubelight Navbar | 21st.dev (Ayushmaan Singh) https://21st.dev/@ayushmxxn/components/tubelight-navbar | MIT (kode lengkap perlu akun) | dipakai ulang, tab ketiga dengan ikon jam; jarak tab di HP dirapatkan supaya muat di 390 (fitur 9) |
+| Halaman "Your history": empat kartu ringkasan (Swaps, Swapped, Fees paid, Pool moves) | Magic Card + Number Ticker | Magic UI https://magicui.design/docs/components/magic-card , https://magicui.design/docs/components/number-ticker | MIT | dipakai ulang (fitur 9) |
+| Saringan All / Buys / Sells / Pool moves dengan jumlah di tiap pil | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | dipakai ulang sebagai tombol saring (aria-pressed) (fitur 9) |
+| Daftar transaksi dikelompokkan per hari (Today, Yesterday, tanggal), kepala grup dengan titik warna dan jumlah item | List | Kibo UI https://www.kibo-ui.com/components/list | MIT | hanya ikut bentuknya (grup berkepala titik warna + kartu per baris); versi aslinya butuh dnd-kit untuk seret, di sini tidak perlu seret jadi ditulis polos; tiap baris bisa dibuka (details) (fitur 9) |
+| Waktu transaksi di "waktu kamu" dan UTC berdampingan | Relative Time | Kibo UI https://www.kibo-ui.com/components/relative-time | MIT | hanya ikut bentuknya (label zona di kiri, tanggal dan jam di kanan), ditulis dengan Intl.DateTimeFormat (fitur 9) |
+| Label Confirmed / This visit / Sample di tiap baris, dan sumber data (From the chain / Saved history / Sample wallet) | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | dipakai ulang (fitur 9) |
+| Catatan mode contoh dan peringatan saat penyimpanan riwayat gagal | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | dipakai ulang, nada riak dan koi-muda (fitur 9) |
 
 Komponen yang belum dipakai tapi direncanakan: Animated Beam (Magic UI, MIT) untuk alur USDC → kolam → saham di bagian "cara kerja".
 

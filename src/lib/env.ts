@@ -34,3 +34,18 @@ export function readRegistryEnv(): Record<RegistryEnvKey, string | undefined> {
 export function missingRegistryKeys(env: Partial<Record<RegistryEnvKey, string | undefined>>): RegistryEnvKey[] {
   return REGISTRY_ENV_KEYS.filter((key) => !env[key] || env[key]!.trim() === "");
 }
+
+// Feature 9: transaction history. Both are optional; without them the history page reads the chain.
+// NEXT_PUBLIC_POOL_FROM_BLOCK: the block the pool was deployed at (public), so history starts there.
+// SUPABASE_SERVICE_ROLE_KEY: server only (never NEXT_PUBLIC_), lets /api/history/sync copy pool
+// events into Supabase. It is a secret: it lives in Vercel / GitHub Secrets, never in the repo.
+export function readHistoryEnv(): { fromBlock: number | undefined } {
+  const raw = process.env.NEXT_PUBLIC_POOL_FROM_BLOCK?.trim();
+  const n = raw ? Number(raw) : NaN;
+  return { fromBlock: Number.isInteger(n) && n >= 0 ? n : undefined };
+}
+
+export function readServiceKey(): string | undefined {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  return key ? key : undefined;
+}

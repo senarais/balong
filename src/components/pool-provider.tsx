@@ -9,10 +9,14 @@
 // Feature 6: demo mode also keeps one sample wallet for the whole page (USDC, stock tokens and pool
 // shares), so a stock bought in the swap card can be added to the pool, and adding or withdrawing
 // liquidity is booked into the same pool the other sections show.
+// Feature 9: demo mode also writes each of those into a history for this visit (`activity`), which
+// the history page lists after the sample trades.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DemoStock } from "@/lib/demo-data";
 import type { ModeName } from "@/lib/mode";
 import { applyAdd, applyRemove, SHARE_SYMBOL, type Payout } from "@/lib/liquidity";
+import { visitAdd, visitRemove, visitSwap } from "@/lib/demo-history";
+import type { HistoryItem } from "@/lib/history";
 import { applySwap, demoPool, type PoolState, type PoolSwap } from "@/lib/pool";
 import { USDC_DECIMALS } from "@/lib/quote";
 import { ageDemoFeed, seeded, tickDemo } from "@/lib/prices";
@@ -41,6 +45,8 @@ type PoolContextValue = {
   addLiquidity: (symbol: string, amount: bigint) => bigint;
   /** Demo mode: burns pool shares from the sample wallet. Returns what was paid out. */
   removeLiquidity: (shares: bigint) => Payout[];
+  /** Demo mode: swaps and pool moves booked this visit, oldest first (feature 9). */
+  activity: HistoryItem[];
   reload: () => void;
   /** Unix seconds of the last successful read (live) or price round (demo); null before the first. */
   refreshedAt: number | null;
@@ -81,6 +87,7 @@ export function PoolProvider({
   );
   const [attempt, setAttempt] = useState(0);
   const [wallet, setWallet] = useState<Record<string, bigint>>({ USDC: DEMO_START_USDC });
+  const [activity, setActivity] = useState<HistoryItem[]>([]);
   /** The latest pool, for actions that must book and report the same numbers at once. */
   const poolRef = useRef(pool);
   useEffect(() => {
@@ -161,6 +168,9 @@ export function PoolProvider({
   const recordSwap = useCallback(
     (swap: PoolSwap) => {
       if (isLive) return;
+      const current = poolRef.current;
+      const price = current.status === "ready" ? (current.state.tokens.find((t) => t.symbol === swap.symbol)?.price ?? 0n) : 0n;
+      setActivity((a) => [...a, visitSwap(swap, price, nowSeconds())]);
       setPool((prev) => {
         if (prev.status !== "ready") return prev;
         try {
@@ -185,6 +195,8 @@ export function PoolProvider({
       poolRef.current = { status: "ready", state };
       setPool(poolRef.current);
       setWallet((w) => ({ ...w, [symbol]: (w[symbol] ?? 0n) - amount, [SHARE_SYMBOL]: (w[SHARE_SYMBOL] ?? 0n) + shares }));
+      const price = current.state.tokens.find((t) => t.symbol === symbol)?.price ?? 0n;
+      setActivity((a) => [...a, visitAdd(symbol, amount, shares, price, nowSeconds())]);
       return shares;
     },
     [isLive, wallet],
@@ -203,6 +215,7 @@ export function PoolProvider({
         for (const p of payouts) next[p.symbol] = (next[p.symbol] ?? 0n) + p.amount;
         return next;
       });
+      setActivity((a) => [...a, visitRemove(shares, payouts, nowSeconds())]);
       return payouts;
     },
     [isLive, wallet],
@@ -224,6 +237,7 @@ export function PoolProvider({
         wallet: isLive ? null : wallet,
         addLiquidity,
         removeLiquidity,
+        activity: isLive ? [] : activity,
         reload,
         refreshedAt,
         refreshError,

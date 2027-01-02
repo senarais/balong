@@ -77,6 +77,9 @@ type WalletValue = {
 
 const WalletContext = createContext<WalletValue | null>(null);
 
+/** For tests: puts a ready-made wallet on the page (the live one needs a browser wallet). */
+export const WalletTestContext = WalletContext;
+
 /** The page's wallet, or null outside a WalletProvider (cards then keep the sample wallet). */
 export function useWallet(): WalletValue | null {
   return useContext(WalletContext);
