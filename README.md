@@ -33,4 +33,8 @@ npm install
 npm test          # contract tests on a local in-memory chain
 ```
 
-`ignition/modules/BalongTestnet.ts` deploys mock USDC, NVDA/TSLA/AAPL test tokens from two issuers, mock price feeds and the pool. Deploying to Sepolia needs a funded deployer key, which is not part of this repo.
+Every stock token trades against one shared USDC reserve, so USDC paid in for one stock can pay out a seller of another. `poolSnapshot()` returns that reserve, the fees earned and every listed token's reserve and value in one call; the page reads it for the "Pool right now" card. It never reverts on a stale or broken price feed: that token just shows "no price" and is left out of the total.
+
+`ignition/modules/BalongTestnet.ts` deploys mock USDC, NVDA/TSLA/AAPL test tokens from two issuers, mock price feeds and the pool, then funds the pool with 250,000 test USDC and some test shares of each token. Deploying to Sepolia needs a funded deployer key, which is not part of this repo.
+
+To try live mode against a local chain: run `npx hardhat node`, then `npx hardhat ignition deploy ignition/modules/BalongTestnet.ts --network localhost`, and build the site with `NEXT_PUBLIC_CHAIN_ID=31337`, `NEXT_PUBLIC_RPC_URL=http://127.0.0.1:8545` and the deployed pool and USDC addresses.

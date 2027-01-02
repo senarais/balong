@@ -6,10 +6,12 @@
 // The beam while a swap runs is Magic UI "Border Beam" (MIT).
 import { ArrowDownUp, Check } from "lucide-react";
 import { useMemo, useState } from "react";
+import { usePool } from "@/components/pool-provider";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { TokenIcon } from "@/components/token-icon";
 import type { DemoStock } from "@/lib/demo-data";
 import type { ModeName } from "@/lib/mode";
+import { availableOut } from "@/lib/pool";
 import {
   STOCK_DECIMALS,
   USDC_DECIMALS,
@@ -43,6 +45,8 @@ export function SwapCard({ stocks, mode }: { stocks: DemoStock[]; mode: ModeName
   const [balances, setBalances] = useState<Record<string, bigint>>({ USDC: START_USDC });
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const shared = usePool();
+  const poolState = shared?.pool.status === "ready" ? shared.pool.state : null;
 
   const token = tokens.find((t) => t.symbol === symbol) ?? tokens[0];
   const inSymbol = buying ? "USDC" : token.symbol;
@@ -61,6 +65,8 @@ export function SwapCard({ stocks, mode }: { stocks: DemoStock[]; mode: ModeName
   else if (!amountIn) problem = "Enter an amount";
   else if (amountIn > balanceIn) problem = `Not enough ${inSymbol}`;
   else if (!quote || quote.amountOut === 0n) problem = "Amount too small";
+  else if (poolState && quote.amountOut > availableOut(poolState, buying, token.symbol))
+    problem = `Not enough ${outSymbol} in the pool`;
 
   function flip() {
     setBuying((b) => !b);
@@ -72,8 +78,10 @@ export function SwapCard({ stocks, mode }: { stocks: DemoStock[]; mode: ModeName
     if (problem || !amountIn || !quote) return;
     setBusy(true);
     setReceipt(null);
-    // Demo mode: no chain call, the same math as the contract runs locally.
+    // Demo mode: no chain call, the same math as the contract runs locally, and the swap is booked
+    // into the one shared pool that the pool view shows.
     window.setTimeout(() => {
+      shared?.recordSwap({ buying, symbol: token.symbol, amountIn, amountOut: quote.amountOut, feeUsdc: quote.feeUsdc });
       setBalances((prev) => ({
         ...prev,
         [inSymbol]: (prev[inSymbol] ?? 0n) - amountIn,

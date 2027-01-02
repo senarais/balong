@@ -15,7 +15,10 @@ import {AggregatorV3Interface} from "./interfaces/AggregatorV3Interface.sol";
 /// @notice One pool that holds USDC and many tokenized stocks. Swaps run at the price feed's
 /// price (USD per whole stock) with a flat 0.3% fee, which is always taken in USDC and stays in
 /// the pool.
-/// @dev Feature 1 of the plan (swap USDC with tokenized stocks). Liquidity is added by the owner
+/// @dev Feature 1 of the plan (swap USDC with tokenized stocks) and feature 2 (one shared pool for
+/// many stocks): there is a single USDC reserve, and every listed stock and issuer token buys from
+/// and sells into it; nothing is split per stock. `poolSnapshot` shows the whole pool at once.
+/// Liquidity is added by the owner
 /// for now; adding and removing liquidity by anyone comes with a later feature. All balances use
 /// internal accounting (`reserveOf`), never `balanceOf`, so tokens sent straight to the contract
 /// cannot move prices or be swapped out.
@@ -32,6 +35,22 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
         uint8 feedDecimals;
         uint32 maxPriceAge;
         bool listed;
+    }
+
+    /// @notice One row of `poolSnapshot`: a stock token's reserve and its value in USDC.
+    struct StockReserve {
+        address token;
+        bool listed;
+        uint8 tokenDecimals;
+        uint8 feedDecimals;
+        uint256 reserve;
+        /// @dev Feed price (0 when `priceOk` is false).
+        uint256 price;
+        /// @dev False when the feed is stale, invalid or cannot be read. The row is then left out
+        /// of `totalValueUsdc` instead of making the whole snapshot revert.
+        bool priceOk;
+        /// @dev reserve x price in USDC units, before any fee (0 when `priceOk` is false).
+        uint256 valueUsdc;
     }
 
     IERC20 public immutable usdc;
@@ -104,6 +123,43 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
         return _stockList;
     }
 
+    // ----- The shared pool -----
+
+    /// @notice The whole pool in one read: the shared USDC reserve (fees included), and every stock
+    /// token ever listed with its reserve and value. Unlisted tokens stay in the list because their
+    /// reserve is still in the pool. Never reverts on a bad price.
+    function poolSnapshot()
+        external
+        view
+        returns (uint256 usdcReserve, uint256 feesUsdc, uint256 totalValueUsdc, StockReserve[] memory items)
+    {
+        usdcReserve = reserveOf[address(usdc)];
+        feesUsdc = totalFeesUsdc;
+        totalValueUsdc = usdcReserve;
+        uint256 n = _stockList.length;
+        items = new StockReserve[](n);
+        for (uint256 i; i < n; ++i) {
+            address token = _stockList[i];
+            Stock memory s = stocks[token];
+            StockReserve memory row = StockReserve({
+                token: token,
+                listed: s.listed,
+                tokenDecimals: s.tokenDecimals,
+                feedDecimals: s.feedDecimals,
+                reserve: reserveOf[token],
+                price: 0,
+                priceOk: false,
+                valueUsdc: 0
+            });
+            (row.priceOk, row.price) = _tryPrice(s);
+            if (row.priceOk) {
+                row.valueUsdc = _usdcValue(s, row.reserve, row.price);
+                totalValueUsdc += row.valueUsdc;
+            }
+            items[i] = row;
+        }
+    }
+
     /// @notice Adds USDC or a listed stock to the pool's reserve (owner only until the
     /// liquidity feature lands).
     function fundReserve(address token, uint256 amount) external onlyOwner nonReentrant {
@@ -155,7 +211,7 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
     {
         Stock memory s = _listed(token);
         (price,) = priceOf(token);
-        uint256 gross = Math.mulDiv(stockIn, price * 10 ** usdcDecimals, 10 ** (uint256(s.tokenDecimals) + s.feedDecimals));
+        uint256 gross = _usdcValue(s, stockIn, price);
         feeUsdc = Math.mulDiv(gross, FEE_BPS, BPS, Math.Rounding.Ceil);
         usdcOut = gross - feeUsdc;
     }
@@ -212,6 +268,21 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
     }
 
     // ----- Internal -----
+
+    /// @dev Same checks as `priceOf`, but reports a bad feed instead of reverting.
+    function _tryPrice(Stock memory s) private view returns (bool ok, uint256 price) {
+        try s.feed.latestRoundData() returns (uint80, int256 answer, uint256, uint256 updatedAt, uint80) {
+            if (answer <= 0 || updatedAt == 0 || updatedAt > block.timestamp) return (false, 0);
+            if (block.timestamp - updatedAt > s.maxPriceAge) return (false, 0);
+            return (true, uint256(answer));
+        } catch {
+            return (false, 0);
+        }
+    }
+
+    function _usdcValue(Stock memory s, uint256 amount, uint256 price) private view returns (uint256) {
+        return Math.mulDiv(amount, price * 10 ** usdcDecimals, 10 ** (uint256(s.tokenDecimals) + s.feedDecimals));
+    }
 
     function _listed(address token) private view returns (Stock memory s) {
         s = stocks[token];

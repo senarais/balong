@@ -1,6 +1,7 @@
 "use client"
 // Source: Magic UI "Number Ticker" (MIT) https://magicui.design/docs/components/number-ticker
-// Text color changed from black/white to inherit the Balong palette.
+// Text color changed from black/white to inherit the Balong palette. Accessibility fix: screen
+// readers get the final value at once, and the counting digits are hidden from them.
 
 import { useEffect, useRef, type ComponentPropsWithoutRef } from "react"
 import { useInView, useMotionValue, useSpring } from "motion/react"
@@ -72,15 +73,11 @@ export function NumberTicker({
   )
 
   return (
-    <span
-      ref={ref}
-      className={cn(
-        "inline-block tabular-nums",
-        className
-      )}
-      {...props}
-    >
-      {formatNumber(initialValue, decimalPlaces)}
+    <span className={cn("inline-block tabular-nums", className)} {...props}>
+      <span className="sr-only">{formatNumber(value, decimalPlaces)}</span>
+      <span ref={ref} aria-hidden="true">
+        {formatNumber(initialValue, decimalPlaces)}
+      </span>
     </span>
   )
 }
