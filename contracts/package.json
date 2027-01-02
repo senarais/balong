@@ -1,0 +1,20 @@
+{
+  "name": "balong-contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
+    "@types/node": "^22.20.8",
+    "hardhat": "^3.25.0",
+    "solc": "^0.8.39",
+    "typescript": "^7.1.2",
+    "viem": "^2.58.15"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1"
+  }
+}

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Solidity workspace has its own TypeScript setup.
+    "contracts/**",
   ]),
 ]);
 
