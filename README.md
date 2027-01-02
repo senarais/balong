@@ -39,6 +39,21 @@ Every stock token trades against one shared USDC reserve, so USDC paid in for on
 
 To try live mode against a local chain: run `npx hardhat node`, then `npx hardhat ignition deploy ignition/modules/BalongTestnet.ts --network localhost`, and build the site with `NEXT_PUBLIC_CHAIN_ID=31337`, `NEXT_PUBLIC_RPC_URL=http://127.0.0.1:8545` and the deployed pool and USDC addresses.
 
+## Many issuers for one stock
+
+One stock can be tokenized by several issuers (NVIDIA: Ondo's NVDAon and xStocks' NVDAx). Every
+issuer's token of a stock is listed on that stock's one Chainlink feed, so the feed ties them
+together:
+
+- `BalongPool.issuerTokensOf(token)` returns every issuer token of the same stock, and
+  `poolSnapshot()` now includes each token's `feed`.
+- A token that was unlisted can be listed again only on the feed it had before (`FeedChanged`), so
+  an issuer's token can't drift to another stock's price.
+- The swap card picks the stock first, then the issuer, and shows how much of each issuer's token the
+  pool holds.
+- "Every issuer, side by side" groups the pool by feed, shows each issuer's share of the stock, and
+  warns about a confirmed issuer the pool doesn't hold yet, a look-alike, or one stock on two feeds.
+
 ## Official stock list (Supabase)
 
 The pool only offers a token when the official list confirms it at the same contract address. The list lives in Supabase, in its own schema `balong` (Balong and Stampudu share one Supabase project), table `stocks`; see [`supabase/migrations/20261227000000_balong_registry.sql`](supabase/migrations/20261227000000_balong_registry.sql). Row level security lets the site only read it.

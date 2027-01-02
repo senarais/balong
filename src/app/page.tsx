@@ -1,9 +1,9 @@
+import { IssuerCompare } from "@/components/issuer-compare";
 import { PoolProvider } from "@/components/pool-provider";
 import { PoolSection } from "@/components/pool-section";
 import { RegistryProvider } from "@/components/registry-provider";
 import { StockDirectory } from "@/components/stock-directory";
 import { SwapCard } from "@/components/swap-card";
-import { MagicCard } from "@/components/ui/magic-card";
 import { Marquee } from "@/components/ui/marquee";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { OrbitingCircles } from "@/components/ui/orbiting-circles";
@@ -141,39 +141,10 @@ export default async function Home() {
 
       <PoolSection symbols={tokenRows.map((t) => t.symbol)} />
       <StockDirectory />
+      <IssuerCompare stocks={DEMO_STOCKS} />
       </RegistryProvider>
       </PoolProvider>
 
-      <section className="mx-auto max-w-[1120px] px-5 py-16">
-        <h2 className="text-[26px] font-semibold tracking-tight">Every issuer, side by side</h2>
-        <p className="mt-2 max-w-[60ch] text-[15px] text-tinta-lembut">
-          The same stock can come from more than one issuer. Balong lists each official token and prices it
-          from the same feed, so you can pick the one you want.
-        </p>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-3">
-          {DEMO_STOCKS.map((stock) => (
-            <li key={stock.ticker} className="rounded-[24px]">
-              <MagicCard className="rounded-[24px] p-6">
-              <div className="flex items-center gap-3">
-                <TokenIcon symbol={stock.ticker} className="size-10" />
-                <div>
-                  <p className="font-semibold">{stock.name}</p>
-                  <p className="text-[13px] text-tinta-lembut">{stock.ticker}</p>
-                </div>
-              </div>
-              <ul className="mt-5 space-y-2 text-[15px]">
-                {stock.tokens.map((token) => (
-                  <li key={token.symbol} className="flex items-center justify-between rounded-[14px] bg-kabut px-3 py-2">
-                    <span className="font-medium">{token.symbol}</span>
-                    <span className="text-[13px] text-tinta-lembut">{token.issuer}</span>
-                  </li>
-                ))}
-              </ul>
-              </MagicCard>
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }

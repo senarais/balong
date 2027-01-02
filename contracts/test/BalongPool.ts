@@ -335,5 +335,61 @@ describe("BalongPool: one shared pool for many stocks", async () => {
     assert.equal(items[1].reserve, SHARE("100"));
     assert.equal(items[1].priceOk, true);
     assert.equal(total, USDC("79590"));
+  });});
+
+describe("BalongPool: many issuers for one stock", async () => {
+  const { viem } = await network.create();
+  const [owner] = await viem.getWalletClients();
+  const PRICE_TSLA = 431_10_000_000n;
+
+  async function setup() {
+    const usdc = await viem.deployContract("MockERC20", ["USD Coin (test)", "USDC", 6]);
+    const nvdaOn = await viem.deployContract("MockERC20", ["NVIDIA (Ondo, test)", "NVDAon", 18]);
+    const nvdaX = await viem.deployContract("MockERC20", ["NVIDIA (xStocks, test)", "NVDAx", 18]);
+    const tslaX = await viem.deployContract("MockERC20", ["Tesla (xStocks, test)", "TSLAx", 18]);
+    const nvdaFeed = await viem.deployContract("MockAggregator", [8, "NVDA / USD (mock)", PRICE_NVDA]);
+    const tslaFeed = await viem.deployContract("MockAggregator", [8, "TSLA / USD (mock)", PRICE_TSLA]);
+    const pool = await viem.deployContract("BalongPool", [usdc.address, owner.account.address]);
+    await pool.write.listStock([nvdaOn.address, nvdaFeed.address, Number(DAY)]);
+    await pool.write.listStock([tslaX.address, tslaFeed.address, Number(DAY)]);
+    await pool.write.listStock([nvdaX.address, nvdaFeed.address, Number(DAY)]);
+    return { usdc, nvdaOn, nvdaX, tslaX, nvdaFeed, tslaFeed, pool };
+  }
+
+  it("groups every issuer token of one stock by its price feed", async () => {
+    const { nvdaOn, nvdaX, tslaX, nvdaFeed, pool } = await setup();
+    const nvda = [nvdaOn.address, nvdaX.address].map((a) => getAddress(a));
+    assert.deepEqual(await pool.read.issuerTokensOf([nvdaOn.address]), nvda);
+    assert.deepEqual(await pool.read.issuerTokensOf([nvdaX.address]), nvda);
+    assert.deepEqual(await pool.read.issuerTokensOf([tslaX.address]), [getAddress(tslaX.address)]);
+    const [, , , items] = await pool.read.poolSnapshot();
+    assert.equal(items[0].feed, getAddress(nvdaFeed.address));
+    assert.equal(items[2].feed, getAddress(nvdaFeed.address));
+  });
+
+  it("returns nothing for a token that was never listed", async () => {
+    const { usdc, pool } = await setup();
+    assert.deepEqual(await pool.read.issuerTokensOf([usdc.address]), []);
+    assert.deepEqual(await pool.read.issuerTokensOf(["0x0000000000000000000000000000000000000001"]), []);
+  });
+
+  it("keeps an unlisted issuer in its group and lists it again without a duplicate", async () => {
+    const { nvdaOn, nvdaX, nvdaFeed, pool } = await setup();
+    await pool.write.unlistStock([nvdaX.address]);
+    assert.equal((await pool.read.issuerTokensOf([nvdaOn.address])).length, 2);
+    await pool.write.listStock([nvdaX.address, nvdaFeed.address, Number(DAY)]);
+    assert.deepEqual(await pool.read.issuerTokensOf([nvdaOn.address]), [nvdaOn.address, nvdaX.address].map((a) => getAddress(a)));
+    assert.equal((await pool.read.listedStocks()).length, 3);
+  });
+
+  it("refuses to move an issuer token to another stock's feed", async () => {
+    const { nvdaX, tslaFeed, nvdaFeed, pool } = await setup();
+    await pool.write.unlistStock([nvdaX.address]);
+    await viem.assertions.revertWithCustomErrorWithArgs(
+      pool.write.listStock([nvdaX.address, tslaFeed.address, Number(DAY)]),
+      pool,
+      "FeedChanged",
+      [getAddress(nvdaX.address), getAddress(nvdaFeed.address)],
+    );
   });
 });

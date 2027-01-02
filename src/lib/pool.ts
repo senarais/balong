@@ -10,6 +10,8 @@ export type PoolToken = {
   symbol: string;
   ticker: string;
   issuer: string;
+  /** The stock's price feed. Every issuer token of one stock shares it (feature 4). */
+  feed: string;
   /** Token units in the pool. */
   reserve: bigint;
   /** Feed price, `feedDecimals` decimals. 0 when the price can't be used. */
@@ -122,6 +124,7 @@ export function demoPool(stocks: DemoStock[]): PoolState {
         symbol: t.symbol,
         ticker: s.ticker,
         issuer: t.issuer,
+        feed: demoAddress(`feed:${s.ticker}`),
         reserve: BigInt(DEMO_RESERVES[t.symbol] ?? 0) * pow10(STOCK_DECIMALS),
         price: priceToFeed(s.price),
         priceOk: true,

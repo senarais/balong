@@ -4,6 +4,8 @@
 // (its source needs a 21st.dev account, so the card is rebuilt here following its shape:
 // two amount boxes, a flip button between them, a torn ticket edge, then the details).
 // The beam while a swap runs is Magic UI "Border Beam" (MIT).
+// The issuer picker follows the form of Kibo UI "Choicebox" (MIT) https://www.kibo-ui.com/components/choicebox
+// (card-style radio options; rebuilt with native radios because Kibo's needs Radix and shadcn).
 import { ArrowDownUp, Check } from "lucide-react";
 import { useMemo, useState } from "react";
 import { usePool } from "@/components/pool-provider";
@@ -29,7 +31,7 @@ const SLIPPAGE_BPS = 50n; // 0.5%
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const START_USDC = 10_000n * 10n ** BigInt(USDC_DECIMALS);
 
-type Token = { symbol: string; issuer: string; ticker: string; price: bigint };
+type Token = { symbol: string; issuer: string; ticker: string; name: string; price: bigint };
 type Receipt = { paid: string; got: string; fee: string };
 
 export function SwapCard({ stocks, mode }: { stocks: DemoStock[]; mode: ModeName }) {
@@ -39,7 +41,13 @@ export function SwapCard({ stocks, mode }: { stocks: DemoStock[]; mode: ModeName
     () =>
       stocks
         .flatMap((s) =>
-          s.tokens.map((t) => ({ symbol: t.symbol, issuer: t.issuer, ticker: s.ticker, price: priceToFeed(s.price) })),
+          s.tokens.map((t) => ({
+            symbol: t.symbol,
+            issuer: t.issuer,
+            ticker: s.ticker,
+            name: s.name,
+            price: priceToFeed(s.price),
+          })),
         )
         // Only tokens the official list confirms at the pool's address are offered (feature 3).
         .filter((t) => !allowed || allowed.has(t.symbol)),
@@ -73,6 +81,18 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
   const poolState = shared?.pool.status === "ready" ? shared.pool.state : null;
 
   const token = tokens.find((t) => t.symbol === symbol) ?? tokens[0];
+  // Feature 4: one stock, many issuers. The stock is picked first, then one of its issuers' tokens.
+  const tickers = useMemo(() => [...new Map(tokens.map((t) => [t.ticker, t.name])).entries()], [tokens]);
+  const issuers = tokens.filter((t) => t.ticker === token.ticker);
+  function pickStock(ticker: string) {
+    const first = tokens.find((t) => t.ticker === ticker);
+    if (first) pickIssuer(first.symbol);
+  }
+  function pickIssuer(next: string) {
+    setSymbol(next);
+    if (!buying) setAmountText("");
+    setReceipt(null);
+  }
   const inSymbol = buying ? "USDC" : token.symbol;
   const outSymbol = buying ? token.symbol : "USDC";
   const inDecimals = buying ? USDC_DECIMALS : STOCK_DECIMALS;
@@ -147,7 +167,7 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
           }}
           className="angka w-full min-w-0 bg-transparent text-[32px] leading-none font-medium outline-none focus-visible:outline-none placeholder:text-tinta-lembut/50"
         />
-        {buying ? <UsdcChip /> : <StockSelect tokens={tokens} value={token.symbol} onChange={setSymbol} />}
+        {buying ? <UsdcChip /> : <StockSelect stocks={tickers} symbol={token.symbol} value={token.ticker} onChange={pickStock} />}
       </AmountBox>
 
       <div className="relative z-10 -my-3 flex justify-center">
@@ -165,8 +185,18 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
         <output aria-live="polite" className="angka w-full min-w-0 truncate text-[32px] leading-none font-medium">
           {quote ? formatAmount(quote.amountOut, outDecimals, buying ? 6 : 2) : <span className="text-tinta-lembut/50">0</span>}
         </output>
-        {buying ? <StockSelect tokens={tokens} value={token.symbol} onChange={setSymbol} /> : <UsdcChip />}
+        {buying ? <StockSelect stocks={tickers} symbol={token.symbol} value={token.ticker} onChange={pickStock} /> : <UsdcChip />}
       </AmountBox>
+
+      <IssuerPicker
+        ticker={token.ticker}
+        issuers={issuers}
+        value={token.symbol}
+        onChange={pickIssuer}
+        buying={buying}
+        depth={(t) => (poolState ? (poolState.tokens.find((p) => p.symbol === t)?.reserve ?? 0n) : null)}
+        needed={buying && quote ? quote.amountOut : null}
+      />
 
       {/* torn ticket edge */}
       <div aria-hidden="true" className="relative my-4 h-4">
@@ -250,19 +280,29 @@ function UsdcChip() {
   );
 }
 
-function StockSelect({ tokens, value, onChange }: { tokens: Token[]; value: string; onChange: (v: string) => void }) {
+function StockSelect({
+  stocks,
+  symbol,
+  value,
+  onChange,
+}: {
+  stocks: [string, string][];
+  symbol: string;
+  value: string;
+  onChange: (ticker: string) => void;
+}) {
   return (
     <span className="relative inline-flex h-10 shrink-0 items-center rounded-full border border-garis bg-permukaan pr-2 pl-1.5">
-      <TokenIcon symbol={value} className="size-7" />
+      <TokenIcon symbol={symbol} className="size-7" />
       <select
-        aria-label="Stock token"
+        aria-label="Stock"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn("cursor-pointer appearance-none bg-transparent py-1 pr-5 pl-2 font-medium outline-none")}
       >
-        {tokens.map((t) => (
-          <option key={t.symbol} value={t.symbol}>
-            {t.symbol}
+        {stocks.map(([ticker, name]) => (
+          <option key={ticker} value={ticker} title={name}>
+            {ticker}
           </option>
         ))}
       </select>
@@ -270,6 +310,68 @@ function StockSelect({ tokens, value, onChange }: { tokens: Token[]; value: stri
         ▾
       </span>
     </span>
+  );
+}
+
+function IssuerPicker({
+  ticker,
+  issuers,
+  value,
+  onChange,
+  buying,
+  depth,
+  needed,
+}: {
+  ticker: string;
+  issuers: Token[];
+  value: string;
+  onChange: (symbol: string) => void;
+  buying: boolean;
+  /** Token units the pool holds, or null when the pool isn't known. */
+  depth: (symbol: string) => bigint | null;
+  /** Buying: how many tokens the quote needs from the pool. */
+  needed: bigint | null;
+}) {
+  return (
+    <fieldset className="mt-3 px-1">
+      <legend className="px-1 text-[13px] text-tinta-lembut">
+        {issuers.length > 1 ? `${ticker} from ${issuers.length} issuers` : `${ticker} issuer`}
+      </legend>
+      <div role="radiogroup" aria-label={`Issuer of ${ticker}`} className="mt-2 grid grid-cols-2 gap-2">
+        {issuers.map((t) => {
+          const d = depth(t.symbol);
+          const short = buying && needed !== null && d !== null && needed > d;
+          const checked = t.symbol === value;
+          return (
+            <label
+              key={t.symbol}
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-[14px] border p-3 transition",
+                checked ? "border-lumut bg-riak/50" : "border-garis bg-permukaan hover:border-lumut/60",
+                "has-focus-visible:ring-2 has-focus-visible:ring-lumut/50",
+              )}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{t.symbol}</span>
+                <span className="block text-[13px] text-tinta-lembut">{t.issuer}</span>
+                <span className={cn("angka mt-1 block text-[12px]", short ? "text-turun" : "text-tinta-lembut")}>
+                  {d === null ? "Pool depth unknown" : short ? `Pool has only ${formatAmount(d, STOCK_DECIMALS, 2)}` : `In pool ${formatAmount(d, STOCK_DECIMALS, 2)}`}
+                </span>
+              </span>
+              <input
+                type="radio"
+                name={`issuer-${ticker}`}
+                value={t.symbol}
+                checked={checked}
+                onChange={() => onChange(t.symbol)}
+                aria-label={`${t.symbol} by ${t.issuer}`}
+                className="mt-1 size-4 shrink-0 cursor-pointer accent-lumut"
+              />
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 

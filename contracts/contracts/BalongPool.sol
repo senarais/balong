@@ -18,6 +18,9 @@ import {AggregatorV3Interface} from "./interfaces/AggregatorV3Interface.sol";
 /// @dev Feature 1 of the plan (swap USDC with tokenized stocks) and feature 2 (one shared pool for
 /// many stocks): there is a single USDC reserve, and every listed stock and issuer token buys from
 /// and sells into it; nothing is split per stock. `poolSnapshot` shows the whole pool at once.
+/// Feature 4 (many issuers for one stock): every issuer's token of one stock is listed on that
+/// stock's one price feed, so the feed is the stock. `issuerTokensOf` returns all issuer tokens of a
+/// stock, and a token can never move to another stock's feed.
 /// Liquidity is added by the owner
 /// for now; adding and removing liquidity by anyone comes with a later feature. All balances use
 /// internal accounting (`reserveOf`), never `balanceOf`, so tokens sent straight to the contract
@@ -40,6 +43,8 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
     /// @notice One row of `poolSnapshot`: a stock token's reserve and its value in USDC.
     struct StockReserve {
         address token;
+        /// @dev The stock's price feed; every issuer token of one stock shares it.
+        address feed;
         bool listed;
         uint8 tokenDecimals;
         uint8 feedDecimals;
@@ -58,6 +63,9 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
 
     mapping(address token => Stock) public stocks;
     address[] private _stockList;
+    mapping(address feed => address[]) private _issuerTokens;
+    /// @dev True once a token has been listed, so relisting it doesn't add it twice.
+    mapping(address token => bool) private _known;
     mapping(address token => uint256) public reserveOf;
     uint256 public totalFeesUsdc;
 
@@ -78,6 +86,7 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
     error ZeroAddress();
     error ZeroAmount();
     error AlreadyListed(address token);
+    error FeedChanged(address token, address listedFeed);
     error NotListed(address token);
     error BadPriceAge();
     error InvalidPrice();
@@ -95,12 +104,15 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
     // ----- Owner: assets -----
 
     /// @notice Lists an official tokenized stock with its price feed. One stock can be listed
-    /// several times, once per issuer token, all on the same feed.
+    /// several times, once per issuer token, all on the same feed. A token that was unlisted can be
+    /// listed again, but only on the feed it had before.
     function listStock(address token, address feed, uint32 maxPriceAge) external onlyOwner {
         if (token == address(0) || feed == address(0)) revert ZeroAddress();
         if (token == address(usdc)) revert AlreadyListed(token);
         if (stocks[token].listed) revert AlreadyListed(token);
         if (maxPriceAge == 0 || maxPriceAge > MAX_PRICE_AGE_LIMIT) revert BadPriceAge();
+        bool known = _known[token];
+        if (known && address(stocks[token].feed) != feed) revert FeedChanged(token, address(stocks[token].feed));
         stocks[token] = Stock({
             feed: AggregatorV3Interface(feed),
             tokenDecimals: IERC20Metadata(token).decimals(),
@@ -108,7 +120,11 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
             maxPriceAge: maxPriceAge,
             listed: true
         });
-        _stockList.push(token);
+        if (!known) {
+            _known[token] = true;
+            _stockList.push(token);
+            _issuerTokens[feed].push(token);
+        }
         emit StockListed(token, feed, maxPriceAge);
     }
 
@@ -121,6 +137,13 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
 
     function listedStocks() external view returns (address[] memory) {
         return _stockList;
+    }
+
+    /// @notice Every issuer token of the same stock as `token` (itself included), listed or not.
+    /// Empty for a token that was never listed.
+    function issuerTokensOf(address token) external view returns (address[] memory) {
+        if (!_known[token]) return new address[](0);
+        return _issuerTokens[address(stocks[token].feed)];
     }
 
     // ----- The shared pool -----
@@ -143,6 +166,7 @@ contract BalongPool is Ownable2Step, Pausable, ReentrancyGuard {
             Stock memory s = stocks[token];
             StockReserve memory row = StockReserve({
                 token: token,
+                feed: address(s.feed),
                 listed: s.listed,
                 tokenDecimals: s.tokenDecimals,
                 feedDecimals: s.feedDecimals,
