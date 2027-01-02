@@ -1,3 +1,4 @@
+import "../landing.css";
 import type { Metadata } from "next";
 import { HistoryView } from "@/components/history-view";
 import { DEMO_STOCKS } from "@/lib/demo-data";
