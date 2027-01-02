@@ -1,0 +1,69 @@
+# Sends the latest stock prices to the mock price feeds on Sepolia (contracts/scripts/kirim-harga.ts).
+# The pool refuses a price older than 7 days, so without this run swaps stop a week after the deploy.
+#
+# Needs these repository secrets (Settings > Secrets and variables > Actions). While any of the
+# first two is empty, the run only says so and stops without sending anything.
+#   SEPOLIA_RPC_URL       an RPC URL for Sepolia
+#   SEPOLIA_PRIVATE_KEY   the deployer's key (the mock feeds' owner), funded with Sepolia test ETH
+#   BALONG_POOL_ADDRESS   the deployed pool (optional when contracts/ignition/deployments/chain-11155111 is committed)
+#   FINNHUB_API_KEY       optional; without it prices come from Yahoo Finance's public chart page
+name: Kirim harga saham (Sepolia)
+
+on:
+  schedule:
+    - cron: "23 */6 * * *" # every 6 hours
+  workflow_dispatch:
+    inputs:
+      harga:
+        description: 'Optional fixed prices, e.g. "NVDA=182.4,TSLA=431.1". Empty: latest prices.'
+        required: false
+        default: ""
+      dry_run:
+        description: "Only show what would be sent"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kirim-harga
+  cancel-in-progress: false
+
+jobs:
+  kirim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: contracts
+    env:
+      SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+      SEPOLIA_PRIVATE_KEY: ${{ secrets.SEPOLIA_PRIVATE_KEY }}
+      BALONG_POOL_ADDRESS: ${{ secrets.BALONG_POOL_ADDRESS }}
+      FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      HARGA_TETAP: ${{ inputs.harga }}
+      DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+    steps:
+      - name: Check the secrets
+        id: cek
+        run: |
+          if [ -z "$SEPOLIA_RPC_URL" ] || [ -z "$SEPOLIA_PRIVATE_KEY" ]; then
+            echo "::notice::SEPOLIA_RPC_URL or SEPOLIA_PRIVATE_KEY is empty, so no price was sent."
+            echo "siap=tidak" >> "$GITHUB_OUTPUT"
+          else
+            echo "siap=ya" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.cek.outputs.siap == 'ya'
+      - uses: actions/setup-node@v4
+        if: steps.cek.outputs.siap == 'ya'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: npm ci
+        if: steps.cek.outputs.siap == 'ya'
+      - name: Send prices
+        if: steps.cek.outputs.siap == 'ya'
+        run: npx hardhat run scripts/kirim-harga.ts --network sepolia
