@@ -63,10 +63,10 @@ function Actions() {
 
 function DemoPage() {
   return (
-    <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
+    <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
       <WalletProvider live={null}>
         <Actions />
-        <HistoryView stocks={DEMO_STOCKS} mode="contoh" live={null} supabase={null} />
+        <HistoryView stocks={DEMO_STOCKS} mode="demo" live={null} supabase={null} />
       </WalletProvider>
     </PoolProvider>
   );
@@ -171,9 +171,9 @@ describe("history page, live mode", () => {
 
   function LivePage({ supabase }: { supabase: { url: string; anonKey: string; chainId: number } | null }) {
     return (
-      <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={live}>
+      <PoolProvider mode="live" stocks={DEMO_STOCKS} live={live}>
         <FakeLiveWallet>
-          <HistoryView stocks={DEMO_STOCKS} mode="asli" live={live} supabase={supabase} fromBlock={9_000_000} />
+          <HistoryView stocks={DEMO_STOCKS} mode="live" live={live} supabase={supabase} fromBlock={9_000_000} />
         </FakeLiveWallet>
       </PoolProvider>
     );

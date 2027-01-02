@@ -81,10 +81,10 @@ const FILTERS: { id: HistoryFilter; label: string }[] = [
 ];
 
 const KIND_LOOK: Record<HistoryKind, { icon: typeof Plus; dot: string; chip: string; word: string }> = {
-  buy: { icon: ArrowDownLeft, dot: "bg-naik", chip: "bg-naik/12 text-naik", word: "Buy" },
-  sell: { icon: ArrowUpRight, dot: "bg-koi", chip: "bg-koi-muda text-koi-tua", word: "Sell" },
-  add: { icon: Plus, dot: "bg-lumut", chip: "bg-riak text-lumut-tua", word: "Add" },
-  remove: { icon: Minus, dot: "bg-tinta-lembut", chip: "bg-kabut text-tinta-lembut", word: "Withdraw" },
+  buy: { icon: ArrowDownLeft, dot: "bg-gain", chip: "bg-gain/12 text-gain", word: "Buy" },
+  sell: { icon: ArrowUpRight, dot: "bg-koi", chip: "bg-koi-light text-koi-dark", word: "Sell" },
+  add: { icon: Plus, dot: "bg-moss", chip: "bg-foam text-moss-dark", word: "Add" },
+  remove: { icon: Minus, dot: "bg-ink-soft", chip: "bg-mist text-ink-soft", word: "Withdraw" },
 };
 
 export function HistoryView({
@@ -106,7 +106,7 @@ export function HistoryView({
   const wallet = useWallet();
   const shared = usePool();
   const now = useNow();
-  const isLive = mode === "asli" && live !== null;
+  const isLive = mode === "live" && live !== null;
   const address = wallet?.status === "connected" ? wallet.address : null;
   const wrongChain = wallet?.wrongChain ?? false;
   const [filter, setFilter] = useState<HistoryFilter>("all");
@@ -143,14 +143,14 @@ export function HistoryView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[30px] leading-tight font-semibold tracking-tight md:text-[36px]">Your history</h1>
-          <p className="mt-2 max-w-[60ch] text-[15px] text-tinta-lembut">
+          <p className="mt-2 max-w-[60ch] text-[15px] text-ink-soft">
             Every swap and pool move from your wallet, newest first, with the fee and the feed price each one used.
           </p>
         </div>
         {address && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="angka inline-flex h-9 items-center gap-2 rounded-full border border-garis bg-permukaan px-3.5 text-[14px]">
-              <Wallet className="size-4 text-lumut" aria-hidden="true" />
+            <span className="figure inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[14px]">
+              <Wallet className="size-4 text-moss" aria-hidden="true" />
               <span className="sr-only">Wallet </span>
               {shortAddress(address)}
             </span>
@@ -160,7 +160,7 @@ export function HistoryView({
                 type="button"
                 onClick={live$.reload}
                 disabled={live$.status === "loading"}
-                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-garis bg-permukaan px-3.5 text-[14px] text-tinta transition hover:border-lumut/60 disabled:cursor-wait disabled:opacity-60"
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[14px] text-ink transition hover:border-moss/60 disabled:cursor-wait disabled:opacity-60"
               >
                 <RefreshCw className={cn("size-4", live$.status === "loading" && "motion-safe:animate-spin")} aria-hidden="true" />
                 Read again
@@ -208,14 +208,14 @@ export function HistoryView({
             {items.length === 0 ? (
               <Empty />
             ) : shown.length === 0 ? (
-              <p className="mt-6 rounded-[16px] border border-dashed border-garis px-4 py-6 text-center text-[14px] text-tinta-lembut">
+              <p className="mt-6 rounded-[16px] border border-dashed border-line px-4 py-6 text-center text-[14px] text-ink-soft">
                 Nothing of this kind yet.
               </p>
             ) : (
               <DayList items={shown} now={now} chainId={live?.chainId ?? null} />
             )}
             {isLive && live$.status === "ready" && (
-              <p className="mt-6 text-[13px] text-tinta-lembut">
+              <p className="mt-6 text-[13px] text-ink-soft">
                 {live$.source === "supabase" ? "From the saved history in Supabase" : "Read straight from the chain"}
                 {fromBlock === undefined ? ", recent blocks only (about the last week)." : `, from block ${fromBlock.toLocaleString("en-US")}.`}
               </p>
@@ -305,13 +305,13 @@ function Summary({ items }: { items: HistoryItem[] }) {
     <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {cards.map((c) => (
         <MagicCard key={c.label} className="rounded-[24px] p-4 md:p-5">
-          <p className="text-[13px] text-tinta-lembut">{c.label}</p>
-          <p className="angka mt-1 text-[24px] leading-tight font-semibold md:text-[28px]">
+          <p className="text-[13px] text-ink-soft">{c.label}</p>
+          <p className="figure mt-1 text-[24px] leading-tight font-semibold md:text-[28px]">
             {c.prefix}
             {/* A firmer spring than the Magic UI default, so the card shows its exact total within about a second. */}
             <NumberTicker value={c.value} decimalPlaces={c.decimals} stiffness={120} damping={22} />
           </p>
-          <p className="mt-1 text-[12px] text-tinta-lembut">{c.note}</p>
+          <p className="mt-1 text-[12px] text-ink-soft">{c.note}</p>
         </MagicCard>
       ))}
     </section>
@@ -323,11 +323,11 @@ function DayList({ items, now, chainId }: { items: HistoryItem[]; now: number; c
   return (
     <section aria-label="Transactions" className="mt-6 space-y-5">
       {days.map((day) => (
-        <div key={day.key} className="overflow-hidden rounded-[24px] border border-garis bg-kabut/60">
+        <div key={day.key} className="overflow-hidden rounded-[24px] border border-line bg-mist/60">
           <h2 className="flex items-center gap-2 px-4 py-3 text-[14px] font-semibold">
-            <span aria-hidden="true" className={cn("size-2 rounded-full", day.label === "Today" ? "bg-koi" : "bg-lumut")} />
+            <span aria-hidden="true" className={cn("size-2 rounded-full", day.label === "Today" ? "bg-koi" : "bg-moss")} />
             {day.label}
-            <span className="angka ml-auto text-[13px] font-normal text-tinta-lembut">
+            <span className="figure ml-auto text-[13px] font-normal text-ink-soft">
               {day.items.length} {day.items.length === 1 ? "item" : "items"}
             </span>
           </h2>
@@ -350,13 +350,13 @@ function HistoryRow({ item, now, chainId }: { item: HistoryItem; now: number; ch
   const iconSymbol = item.symbol ?? (item.kind === "remove" ? "BLP" : "USDC");
   const explorer = item.txHash && chainId !== null ? explorerTxUrl(chainId, item.txHash) : null;
   return (
-    <details className="group rounded-[16px] border border-garis bg-permukaan shadow-[0_1px_0_rgb(14_43_39/0.04)] open:shadow-[0_8px_24px_-16px_rgb(14_43_39/0.35)]">
-      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-[16px] px-3 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lumut md:px-4 [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-[16px] border border-line bg-surface shadow-[0_1px_0_rgb(14_43_39/0.04)] open:shadow-[0_8px_24px_-16px_rgb(14_43_39/0.35)]">
+      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-[16px] px-3 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss md:px-4 [&::-webkit-details-marker]:hidden">
         <span className="relative shrink-0">
           <TokenIcon symbol={iconSymbol} className="size-10 text-[10px]" />
           <span
             aria-hidden="true"
-            className={cn("absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full ring-2 ring-permukaan", look.chip)}
+            className={cn("absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full ring-2 ring-surface", look.chip)}
           >
             <Icon className="size-3" />
           </span>
@@ -366,42 +366,42 @@ function HistoryRow({ item, now, chainId }: { item: HistoryItem; now: number; ch
             <span className="text-[15px] font-medium">{itemTitle(item)}</span>
             <OriginStatus origin={item.origin} />
           </span>
-          <span className="angka mt-0.5 block text-[13px] text-tinta-lembut">{itemDetail(item)}</span>
+          <span className="figure mt-0.5 block text-[13px] text-ink-soft">{itemDetail(item)}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1 text-right">
-          <span className="text-[13px] text-tinta-lembut">{timeAgo(item.time, now)}</span>
-          <ChevronDown className="size-4 text-tinta-lembut transition group-open:rotate-180" aria-hidden="true" />
+          <span className="text-[13px] text-ink-soft">{timeAgo(item.time, now)}</span>
+          <ChevronDown className="size-4 text-ink-soft transition group-open:rotate-180" aria-hidden="true" />
         </span>
       </summary>
-      <div className="grid gap-4 border-t border-garis px-3 py-4 text-[14px] md:grid-cols-[auto_minmax(0,1fr)] md:px-4">
+      <div className="grid gap-4 border-t border-line px-3 py-4 text-[14px] md:grid-cols-[auto_minmax(0,1fr)] md:px-4">
         <TimeZones time={item.time} />
         <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
-          <dt className="text-tinta-lembut">Kind</dt>
+          <dt className="text-ink-soft">Kind</dt>
           <dd>{look.word}</dd>
-          <dt className="text-tinta-lembut">Sent</dt>
-          <dd className="angka">{item.paid.map((p) => fmt(p, 6)).join(" + ")}</dd>
-          <dt className="text-tinta-lembut">Received</dt>
-          <dd className="angka">{item.got.map((p) => fmt(p, 6)).join(" + ") || "Nothing"}</dd>
+          <dt className="text-ink-soft">Sent</dt>
+          <dd className="figure">{item.paid.map((p) => fmt(p, 6)).join(" + ")}</dd>
+          <dt className="text-ink-soft">Received</dt>
+          <dd className="figure">{item.got.map((p) => fmt(p, 6)).join(" + ") || "Nothing"}</dd>
           {item.block !== null && (
             <>
-              <dt className="text-tinta-lembut">Block</dt>
-              <dd className="angka">{item.block.toLocaleString("en-US")}</dd>
+              <dt className="text-ink-soft">Block</dt>
+              <dd className="figure">{item.block.toLocaleString("en-US")}</dd>
             </>
           )}
           {item.recipient !== item.account && (
             <>
-              <dt className="text-tinta-lembut">Sent by</dt>
-              <dd className="angka">{shortAddress(item.account)}</dd>
-              <dt className="text-tinta-lembut">Paid to</dt>
-              <dd className="angka">{shortAddress(item.recipient)}</dd>
+              <dt className="text-ink-soft">Sent by</dt>
+              <dd className="figure">{shortAddress(item.account)}</dd>
+              <dt className="text-ink-soft">Paid to</dt>
+              <dd className="figure">{shortAddress(item.recipient)}</dd>
             </>
           )}
-          <dt className="text-tinta-lembut">Transaction</dt>
-          <dd className="angka min-w-0">
+          <dt className="text-ink-soft">Transaction</dt>
+          <dd className="figure min-w-0">
             {item.txHash === null ? (
-              <span className="text-tinta-lembut">None, demo mode books it without a chain</span>
+              <span className="text-ink-soft">None, demo mode books it without a chain</span>
             ) : explorer ? (
-              <a href={explorer} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-lumut hover:underline">
+              <a href={explorer} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-moss hover:underline">
                 {shortAddress(item.txHash)} on Etherscan
                 <ExternalLink className="size-3.5" aria-hidden="true" />
               </a>
@@ -438,7 +438,7 @@ function OriginStatus({ origin }: { origin: HistoryItem["origin"] }) {
 function TimeZones({ time }: { time: number }) {
   const zones: { label: string; zone?: string }[] = [{ label: "Your time" }, { label: "UTC", zone: "UTC" }];
   return (
-    <div className="rounded-[14px] border border-garis bg-kabut/50 p-3" aria-label="When">
+    <div className="rounded-[14px] border border-line bg-mist/50 p-3" aria-label="When">
       {zones.map((z) => {
         const date = new Intl.DateTimeFormat("en-US", { timeZone: z.zone, month: "long", day: "numeric", year: "numeric" }).format(time * 1000);
         const clock = new Intl.DateTimeFormat("en-US", {
@@ -449,11 +449,11 @@ function TimeZones({ time }: { time: number }) {
         }).format(time * 1000);
         return (
           <div key={z.label} className="flex items-center gap-3 py-0.5 text-[13px]">
-            <span className="w-[74px] shrink-0 rounded-md bg-permukaan px-1.5 py-0.5 text-center font-mono text-[11px] text-tinta-lembut">
+            <span className="w-[74px] shrink-0 rounded-md bg-surface px-1.5 py-0.5 text-center font-mono text-[11px] text-ink-soft">
               {z.label}
             </span>
             <span className="whitespace-nowrap">{date}</span>
-            <span className="angka ml-auto whitespace-nowrap pl-3 text-tinta-lembut">{clock}</span>
+            <span className="figure ml-auto whitespace-nowrap pl-3 text-ink-soft">{clock}</span>
           </div>
         );
       })}
@@ -472,16 +472,16 @@ function Panel({ children, label }: { children: React.ReactNode; label: string }
 function NotConnected({ connecting, onConnect }: { connecting: boolean; onConnect?: () => void }) {
   return (
     <Panel label="Connect a wallet">
-      <Wallet className="mx-auto size-8 text-lumut" aria-hidden="true" />
+      <Wallet className="mx-auto size-8 text-moss" aria-hidden="true" />
       <h2 className="mt-3 text-[20px] font-semibold">Connect a wallet to see its history</h2>
-      <p className="mx-auto mt-2 max-w-[44ch] text-[14px] text-tinta-lembut">
+      <p className="mx-auto mt-2 max-w-[44ch] text-[14px] text-ink-soft">
         The list only shows what one wallet did in the pool. Nothing is signed just to look.
       </p>
       <button
         type="button"
         onClick={onConnect}
         disabled={connecting || !onConnect}
-        className="mt-5 inline-flex h-11 cursor-pointer items-center gap-2 rounded-[14px] bg-lumut px-5 text-[15px] font-medium text-white transition hover:bg-lumut-tua disabled:cursor-wait disabled:opacity-60"
+        className="mt-5 inline-flex h-11 cursor-pointer items-center gap-2 rounded-[14px] bg-moss px-5 text-[15px] font-medium text-white transition hover:bg-moss-dark disabled:cursor-wait disabled:opacity-60"
       >
         {connecting ? "Connecting…" : "Connect wallet"}
       </button>
@@ -494,11 +494,11 @@ function WrongChain({ chainName, onSwitch }: { chainName: string; onSwitch: () =
     <Panel label="Wrong network">
       <TriangleAlert className="mx-auto size-8 text-koi" aria-hidden="true" />
       <h2 className="mt-3 text-[20px] font-semibold">Your wallet is on another network</h2>
-      <p className="mx-auto mt-2 max-w-[44ch] text-[14px] text-tinta-lembut">The pool lives on {chainName}. Switch to read its history.</p>
+      <p className="mx-auto mt-2 max-w-[44ch] text-[14px] text-ink-soft">The pool lives on {chainName}. Switch to read its history.</p>
       <button
         type="button"
         onClick={() => void onSwitch()}
-        className="mt-5 inline-flex h-11 cursor-pointer items-center gap-2 rounded-[14px] bg-lumut px-5 text-[15px] font-medium text-white transition hover:bg-lumut-tua"
+        className="mt-5 inline-flex h-11 cursor-pointer items-center gap-2 rounded-[14px] bg-moss px-5 text-[15px] font-medium text-white transition hover:bg-moss-dark"
       >
         Switch to {chainName}
       </button>
@@ -509,13 +509,13 @@ function WrongChain({ chainName, onSwitch }: { chainName: string; onSwitch: () =
 function ReadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <Panel label="History could not be read">
-      <TriangleAlert className="mx-auto size-8 text-turun" aria-hidden="true" />
+      <TriangleAlert className="mx-auto size-8 text-loss" aria-hidden="true" />
       <h2 className="mt-3 text-[20px] font-semibold">The history could not be read</h2>
-      <p className="mx-auto mt-2 max-w-[52ch] text-[14px] break-words text-tinta-lembut">{message}</p>
+      <p className="mx-auto mt-2 max-w-[52ch] text-[14px] break-words text-ink-soft">{message}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="mt-5 inline-flex h-11 cursor-pointer items-center gap-2 rounded-[14px] border border-garis bg-permukaan px-5 text-[15px] font-medium transition hover:border-lumut/60"
+        className="mt-5 inline-flex h-11 cursor-pointer items-center gap-2 rounded-[14px] border border-line bg-surface px-5 text-[15px] font-medium transition hover:border-moss/60"
       >
         <RefreshCw className="size-4" aria-hidden="true" />
         Try again
@@ -526,13 +526,13 @@ function ReadError({ message, onRetry }: { message: string; onRetry: () => void 
 
 function Empty() {
   return (
-    <div className="mt-6 rounded-[24px] border border-dashed border-garis bg-permukaan px-6 py-10 text-center">
-      <HistoryIcon className="mx-auto size-8 text-lumut" aria-hidden="true" />
+    <div className="mt-6 rounded-[24px] border border-dashed border-line bg-surface px-6 py-10 text-center">
+      <HistoryIcon className="mx-auto size-8 text-moss" aria-hidden="true" />
       <h2 className="mt-3 text-[18px] font-semibold">No swaps or pool moves yet</h2>
-      <p className="mx-auto mt-2 max-w-[44ch] text-[14px] text-tinta-lembut">Your first swap shows up here as soon as the network confirms it.</p>
+      <p className="mx-auto mt-2 max-w-[44ch] text-[14px] text-ink-soft">Your first swap shows up here as soon as the network confirms it.</p>
       <Link
         href="/swap"
-        className="mt-5 inline-flex h-11 items-center gap-2 rounded-[14px] bg-lumut px-5 text-[15px] font-medium text-white transition hover:bg-lumut-tua"
+        className="mt-5 inline-flex h-11 items-center gap-2 rounded-[14px] bg-moss px-5 text-[15px] font-medium text-white transition hover:bg-moss-dark"
       >
         Make a swap
       </Link>
@@ -546,15 +546,15 @@ function Loading() {
       <p className="sr-only">Reading your history…</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-[104px] rounded-[24px] bg-garis/50 motion-safe:animate-pulse" />
+          <div key={i} className="h-[104px] rounded-[24px] bg-line/50 motion-safe:animate-pulse" />
         ))}
       </div>
       <div className="mt-8 space-y-2">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-[68px] rounded-[16px] bg-garis/40 motion-safe:animate-pulse" />
+          <div key={i} className="h-[68px] rounded-[16px] bg-line/40 motion-safe:animate-pulse" />
         ))}
       </div>
-      <p className="mt-4 text-[14px] text-tinta-lembut" aria-hidden="true">
+      <p className="mt-4 text-[14px] text-ink-soft" aria-hidden="true">
         Reading your history…
       </p>
     </div>

@@ -1,6 +1,6 @@
 // Sends the latest stock prices to the pool's mock feeds. Run from contracts/:
 //
-//   npx hardhat run scripts/kirim-harga.ts --network sepolia
+//   npx hardhat run scripts/send-prices.ts --network sepolia
 //
 // Settings (environment variables; none of them is stored in the repo):
 //   SEPOLIA_RPC_URL, SEPOLIA_PRIVATE_KEY  used by the "sepolia" network in hardhat.config.ts. The key
@@ -8,18 +8,18 @@
 //   BALONG_POOL_ADDRESS                   the pool. Empty: read from ignition/deployments/chain-<id>/.
 //   FINNHUB_API_KEY                       optional. With it, prices come from Finnhub; without it, or
 //                                         when Finnhub fails, from Yahoo Finance's public chart page.
-//   HARGA_TETAP                           optional, "NVDA=182.4,TSLA=431.1": send these instead.
-//   MAX_STEP_PERSEN                       optional, largest believable move per run (default 25).
+//   FIXED_PRICES                           optional, "NVDA=182.4,TSLA=431.1": send these instead.
+//   MAX_STEP_PERCENT                       optional, largest believable move per run (default 25).
 //   DRY_RUN=1                             only print what would be sent.
 //
 // With no pool address it stops with exit code 0 and says why. A missing SEPOLIA_* value is reported by
-// Hardhat itself; the workflow (.github/workflows/kirim-harga.yml) skips the run while they are empty.
+// Hardhat itself; the workflow (.github/workflows/send-prices.yml) skips the run while they are empty.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { network } from "hardhat";
 import { getAddress, isAddress } from "viem";
-import { finnhubSource, firstOf, fixedSource, pushPrices, yahooSource, type PriceSource } from "./harga.js";
+import { finnhubSource, firstOf, fixedSource, pushPrices, yahooSource, type PriceSource } from "./prices.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -37,8 +37,8 @@ function poolAddress(chainId: number): `0x${string}` | null {
 }
 
 function priceSource(): { source: PriceSource; name: string } {
-  const fixed = process.env.HARGA_TETAP?.trim();
-  if (fixed) return { source: fixedSource(fixed), name: "fixed prices (HARGA_TETAP)" };
+  const fixed = process.env.FIXED_PRICES?.trim();
+  if (fixed) return { source: fixedSource(fixed), name: "fixed prices (FIXED_PRICES)" };
   const key = process.env.FINNHUB_API_KEY?.trim();
   if (key) return { source: firstOf(finnhubSource(key), yahooSource()), name: "Finnhub, then Yahoo" };
   return { source: yahooSource(), name: "Yahoo Finance" };
@@ -58,8 +58,8 @@ if (!walletClient) {
   console.log("No sender key for this network (SEPOLIA_PRIVATE_KEY). Nothing sent.");
   process.exit(0);
 }
-const step = Number(process.env.MAX_STEP_PERSEN ?? "25");
-if (!Number.isFinite(step) || step <= 0) throw new Error("MAX_STEP_PERSEN must be a positive number");
+const step = Number(process.env.MAX_STEP_PERCENT ?? "25");
+if (!Number.isFinite(step) || step <= 0) throw new Error("MAX_STEP_PERCENT must be a positive number");
 const { source, name } = priceSource();
 const dryRun = process.env.DRY_RUN === "1";
 

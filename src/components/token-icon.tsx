@@ -6,7 +6,7 @@ const tones: Record<string, string> = {
 };
 
 export function TokenIcon({ symbol, className }: { symbol: string; className?: string }) {
-  const tone = tones[symbol.toUpperCase()] ?? "bg-riak text-lumut-tua";
+  const tone = tones[symbol.toUpperCase()] ?? "bg-foam text-moss-dark";
   return (
     <span
       aria-hidden="true"

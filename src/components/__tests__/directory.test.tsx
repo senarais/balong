@@ -52,7 +52,7 @@ const swapOptions = () => {
 describe("official stock list", () => {
   it("demo mode shows every status and the issuer filter works", () => {
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
         <RegistryProvider stocks={DEMO_STOCKS} settings={null}>
           <StockDirectory />
         </RegistryProvider>
@@ -84,9 +84,9 @@ describe("official stock list", () => {
     // The list confirms only NVDAon and TSLAx.
     readRegistry.mockResolvedValue(demoRegistry(DEMO_STOCKS).filter((e) => e.symbol === "NVDAon" || e.symbol === "TSLAx"));
     render(
-      <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={live}>
+      <PoolProvider mode="live" stocks={DEMO_STOCKS} live={live}>
         <RegistryProvider stocks={DEMO_STOCKS} settings={settings}>
-          <SwapCard stocks={DEMO_STOCKS} mode="asli" />
+          <SwapCard stocks={DEMO_STOCKS} mode="live" />
           <StockDirectory />
         </RegistryProvider>
       </PoolProvider>,
@@ -103,9 +103,9 @@ describe("official stock list", () => {
     readPool.mockResolvedValue(demoPool(DEMO_STOCKS));
     readRegistry.mockRejectedValue(new Error("The stock list could not be read (HTTP 404)."));
     render(
-      <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={live}>
+      <PoolProvider mode="live" stocks={DEMO_STOCKS} live={live}>
         <RegistryProvider stocks={DEMO_STOCKS} settings={settings}>
-          <SwapCard stocks={DEMO_STOCKS} mode="asli" />
+          <SwapCard stocks={DEMO_STOCKS} mode="live" />
           <StockDirectory />
         </RegistryProvider>
       </PoolProvider>,
@@ -120,9 +120,9 @@ describe("official stock list", () => {
   it("live pool without list settings keeps the swap card unfiltered and says so", async () => {
     readPool.mockResolvedValue(demoPool(DEMO_STOCKS));
     render(
-      <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={live}>
+      <PoolProvider mode="live" stocks={DEMO_STOCKS} live={live}>
         <RegistryProvider stocks={DEMO_STOCKS} settings={null}>
-          <SwapCard stocks={DEMO_STOCKS} mode="asli" />
+          <SwapCard stocks={DEMO_STOCKS} mode="live" />
           <StockDirectory />
         </RegistryProvider>
       </PoolProvider>,
@@ -136,9 +136,9 @@ describe("official stock list", () => {
 describe("many issuers for one stock", () => {
   it("the swap card picks the stock first, then the issuer, with each issuer's pool depth", () => {
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
         <RegistryProvider stocks={DEMO_STOCKS} settings={null}>
-          <SwapCard stocks={DEMO_STOCKS} mode="contoh" />
+          <SwapCard stocks={DEMO_STOCKS} mode="demo" />
         </RegistryProvider>
       </PoolProvider>,
     );
@@ -162,7 +162,7 @@ describe("many issuers for one stock", () => {
     readPool.mockResolvedValue(pool);
     readRegistry.mockResolvedValue(demoRegistry(DEMO_STOCKS));
     render(
-      <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={live}>
+      <PoolProvider mode="live" stocks={DEMO_STOCKS} live={live}>
         <RegistryProvider stocks={DEMO_STOCKS} settings={settings}>
           <IssuerCompare stocks={DEMO_STOCKS} />
         </RegistryProvider>

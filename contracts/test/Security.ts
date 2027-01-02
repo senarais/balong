@@ -1,4 +1,4 @@
-// Tests for the findings of the contract security check (docs/keamanan-kontrak.md).
+// Tests for the findings of the contract security check (docs/contract-security.md).
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { network } from "hardhat";

@@ -1,7 +1,7 @@
 import { LIVE_ENV_KEYS, type LiveEnvKey } from "@/lib/env";
 
 export const MODE_COOKIE = "balong_mode";
-export type ModeName = "asli" | "contoh";
+export type ModeName = "live" | "demo";
 
 export type Mode = {
   name: ModeName;
@@ -20,7 +20,7 @@ export function resolveMode(
   cookieValue?: string,
 ): Mode {
   const missing = LIVE_ENV_KEYS.filter((key) => !env[key] || env[key]!.trim() === "");
-  if (missing.length > 0) return { name: "contoh", missing, forced: false };
-  if (cookieValue === "contoh") return { name: "contoh", missing, forced: true };
-  return { name: "asli", missing, forced: false };
+  if (missing.length > 0) return { name: "demo", missing, forced: false };
+  if (cookieValue === "demo") return { name: "demo", missing, forced: true };
+  return { name: "live", missing, forced: false };
 }

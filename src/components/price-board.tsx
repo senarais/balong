@@ -45,7 +45,7 @@ export function PriceBoard({ stocks }: { stocks: DemoStock[] }) {
   const pool = shared?.pool;
   const state = pool?.status === "ready" ? pool.state : null;
   const feeds = useMemo(() => (state ? feedsFromPool(state, stocks) : []), [state, stocks]);
-  const isDemo = shared?.mode !== "asli";
+  const isDemo = shared?.mode !== "live";
   const auto = shared?.autoUpdate ?? false;
 
   return (
@@ -53,10 +53,10 @@ export function PriceBoard({ stocks }: { stocks: DemoStock[] }) {
       <div className="mx-auto max-w-[1240px] px-5 py-16 md:py-22">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <h2 id="prices-title" className="judul-besar">
+            <h2 id="prices-title" className="heading-large">
               Fresh price or no swap
             </h2>
-            <p className="teks mt-5 max-w-[52ch] text-tinta-lembut">
+            <p className="copy mt-5 max-w-[52ch] text-ink-soft">
               {isDemo
                 ? "Sample feeds that move a little every few seconds, built like Chainlink feeds. Not market prices."
                 : "Read from each stock's price feed through the pool. The pool only swaps on a price younger than the feed's age limit."}
@@ -64,13 +64,13 @@ export function PriceBoard({ stocks }: { stocks: DemoStock[] }) {
           </div>
           {shared && (
             <div className="flex flex-wrap items-center gap-3 lg:max-w-[420px] lg:justify-end">
-              <button type="button" onClick={() => shared.setAutoUpdate(!auto)} aria-pressed={!auto} className="tombol tombol-garis">
+              <button type="button" onClick={() => shared.setAutoUpdate(!auto)} aria-pressed={!auto} className="btn btn-outline">
                 {auto ? "Pause updates" : "Resume updates"}
               </button>
               <button
                 type="button"
                 onClick={() => (isDemo ? shared.nextRound() : shared.reload())}
-                className="tombol tombol-isi"
+                className="btn btn-solid"
               >
                 {isDemo ? "New price now" : "Read again"}
               </button>
@@ -80,23 +80,23 @@ export function PriceBoard({ stocks }: { stocks: DemoStock[] }) {
         </div>
 
         {pool?.status === "loading" && (
-          <p role="status" className="teks mt-12 text-tinta-lembut">
+          <p role="status" className="copy mt-12 text-ink-soft">
             Reading the price feeds…
           </p>
         )}
         {pool?.status === "error" && (
-          <p role="alert" className="mt-12 rounded-[20px] bg-turun/15 p-5 text-[16px] text-turun">
+          <p role="alert" className="mt-12 rounded-[20px] bg-loss/15 p-5 text-[16px] text-loss">
             The pool could not be read, so there are no prices to show. Swaps stay off until it can be read.
           </p>
         )}
         {shared?.refreshError && (
-          <p role="alert" className="mt-10 rounded-[20px] bg-permukaan p-5 text-[16px]">
+          <p role="alert" className="mt-10 rounded-[20px] bg-surface p-5 text-[16px]">
             The last read failed ({shared.refreshError}). These prices are from the read before it.
           </p>
         )}
 
         {feeds.length > 0 && (
-          <ul className="mt-10 border-t border-garis md:mt-14" aria-label="Latest price of each stock">
+          <ul className="mt-10 border-t border-line md:mt-14" aria-label="Latest price of each stock">
             {feeds.map((f) => (
               <FeedRow
                 key={f.feed}
@@ -120,7 +120,7 @@ function UpdateLine({ isDemo, auto, refreshedAt, now }: { isDemo: boolean; auto:
   else text = `Read every ${LIVE_REFRESH_MS / 1000}s`;
   if (!isDemo && refreshedAt !== null && now !== null) text += `, last read ${formatAge(Math.max(0, now - refreshedAt))}`;
   return (
-    <span className="basis-full text-[14px] text-tinta-lembut lg:text-right" aria-live="polite">
+    <span className="basis-full text-[14px] text-ink-soft lg:text-right" aria-live="polite">
       {text}
     </span>
   );
@@ -138,8 +138,8 @@ function FeedRow({ feed: f, now, isDemo, onAge }: { feed: FeedPrice; now: number
       <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[230px_minmax(0,1fr)_320px] lg:items-center">
         <div className="flex items-start justify-between gap-4 lg:block">
           <div>
-            <h3 className="judul">{f.name}</h3>
-            <p className="mt-1 text-[14px] text-tinta-lembut">{f.description}</p>
+            <h3 className="heading">{f.name}</h3>
+            <p className="mt-1 text-[14px] text-ink-soft">{f.description}</p>
           </div>
           {label && (
             <Status tone={label.tone} className="lg:mt-4">
@@ -152,8 +152,8 @@ function FeedRow({ feed: f, now, isDemo, onAge }: { feed: FeedPrice; now: number
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
           <p
             className={cn(
-              "angka angka-besar text-[clamp(56px,8vw,112px)] leading-none tracking-[-0.05em]",
-              stopped && "text-tinta-lembut line-through decoration-[6px]",
+              "figure figure-large text-[clamp(56px,8vw,112px)] leading-none tracking-[-0.05em]",
+              stopped && "text-ink-soft line-through decoration-[6px]",
             )}
           >
             {price === null ? (
@@ -181,7 +181,7 @@ function FeedRow({ feed: f, now, isDemo, onAge }: { feed: FeedPrice; now: number
           <Row term="Used by" value={f.tokens.join(", ")} />
         </dl>
         {isDemo && !stopped && (
-          <button type="button" onClick={onAge} className="tombol tombol-garis tombol-kecil">
+          <button type="button" onClick={onAge} className="btn btn-outline btn-small">
             Try an old price
           </button>
         )}
@@ -204,12 +204,12 @@ function FeedRow({ feed: f, now, isDemo, onAge }: { feed: FeedPrice; now: number
 
 /** The line under a stock. It fills up in the stock's colour as the price gets older. */
 function AgeLine({ fresh, maxAge, ticker }: { fresh: Freshness | null; maxAge: number; ticker: string }) {
-  if (!fresh || fresh.age === null) return <div className="mt-6 h-[3px] bg-garis md:mt-8" />;
+  if (!fresh || fresh.age === null) return <div className="mt-6 h-[3px] bg-line md:mt-8" />;
   const used = Math.min(100, (fresh.age / maxAge) * 100);
   const text = fresh.state === "stale" ? "Older than the limit" : `${formatSpan(fresh.left)} left before swaps stop`;
   return (
     <div className="mt-5">
-      <p className="text-right text-[13px] text-tinta-lembut">{text}</p>
+      <p className="text-right text-[13px] text-ink-soft">{text}</p>
       <div
         role="meter"
         aria-label={`Age of the ${ticker} price`}
@@ -217,13 +217,13 @@ function AgeLine({ fresh, maxAge, ticker }: { fresh: Freshness | null; maxAge: n
         aria-valuemax={maxAge}
         aria-valuenow={Math.min(fresh.age, maxAge)}
         aria-valuetext={text}
-        className="mt-2 h-[3px] bg-garis"
+        className="mt-2 h-[3px] bg-line"
       >
         <div
           className="h-full origin-left transition-transform duration-700"
           style={{
             transform: `scaleX(${Math.max(0.01, used / 100)})`,
-            background: fresh.state === "stale" ? "var(--turun)" : stockColor(ticker),
+            background: fresh.state === "stale" ? "var(--loss)" : stockColor(ticker),
           }}
         />
       </div>
@@ -235,7 +235,7 @@ function Sparkline({ history, decimals, ticker, stopped }: { history: PricePoint
   const W = 320;
   const H = 96;
   if (history.length < 2) {
-    return <p className="text-[14px] text-tinta-lembut">One round so far, the chart starts with the next one.</p>;
+    return <p className="text-[14px] text-ink-soft">One round so far, the chart starts with the next one.</p>;
   }
   const values = history.map((p) => toDollars(p.price, decimals));
   const min = Math.min(...values);
@@ -243,7 +243,7 @@ function Sparkline({ history, decimals, ticker, stopped }: { history: PricePoint
   const span = max - min || 1;
   const pts = values.map((v, i) => [(i / (values.length - 1)) * W, H - 6 - ((v - min) / span) * (H - 12)] as const);
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const stroke = stopped ? "var(--tinta-lembut)" : stockColor(ticker);
+  const stroke = stopped ? "var(--ink-soft)" : stockColor(ticker);
   const [lx, ly] = pts[pts.length - 1];
   return (
     <figure className="relative">
@@ -265,8 +265,8 @@ function Sparkline({ history, decimals, ticker, stopped }: { history: PricePoint
 function Row({ term, value }: { term: string; value: string }) {
   return (
     <div className="sm:flex sm:gap-2">
-      <dt className="text-tinta-lembut">{term}</dt>
-      <dd className="angka font-semibold">{value}</dd>
+      <dt className="text-ink-soft">{term}</dt>
+      <dd className="figure font-semibold">{value}</dd>
     </div>
   );
 }

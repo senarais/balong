@@ -14,15 +14,15 @@ export const Pill = ({ pressed = false, count, className, children, ...props }: 
     className={cn(
       "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-[14px] transition",
       pressed
-        ? "border-lumut bg-lumut text-white"
-        : "border-garis bg-permukaan text-tinta hover:border-lumut/60 hover:bg-riak/50",
+        ? "border-moss bg-moss text-white"
+        : "border-line bg-surface text-ink hover:border-moss/60 hover:bg-foam/50",
       className,
     )}
     {...props}
   >
     {children}
     {count !== undefined && (
-      <span className={cn("angka rounded-full px-1.5 text-[12px]", pressed ? "bg-white/20" : "bg-kabut text-tinta-lembut")}>
+      <span className={cn("figure rounded-full px-1.5 text-[12px]", pressed ? "bg-white/20" : "bg-mist text-ink-soft")}>
         {count}
       </span>
     )}

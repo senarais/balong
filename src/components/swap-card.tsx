@@ -74,9 +74,9 @@ export function SwapCard({ stocks, mode, pick, onPick }: SwapCardProps) {
 
 function NoTokens({ waiting }: { waiting: boolean }) {
   return (
-    <div className="w-full max-w-[440px] rounded-[24px] border border-garis bg-permukaan p-6 text-[15px]">
+    <div className="w-full max-w-[440px] rounded-[24px] border border-line bg-surface p-6 text-[15px]">
       <h2 className="text-[17px] font-semibold">Swap</h2>
-      <p className="mt-2 text-tinta-lembut" role="status">
+      <p className="mt-2 text-ink-soft" role="status">
         {waiting
           ? "Checking the official stock list…"
           : "No confirmed stock token is tradable right now. The official list and the pool have to agree on a token before it can be swapped."}
@@ -121,7 +121,7 @@ function SwapCardBody({
   const shared = usePool();
   const wallet = useWallet();
   const poolState = shared?.pool.status === "ready" ? shared.pool.state : null;
-  const isDemo = mode === "contoh";
+  const isDemo = mode === "demo";
   // Feature 7: the connected wallet's balances. Demo mode's sample wallet is the page's shared
   // wallet (feature 6); without a wallet on the page (tests) the card keeps its own.
   const balances = wallet ? (wallet.balances ?? {}) : (shared?.wallet ?? ownBalances);
@@ -248,11 +248,11 @@ function SwapCardBody({
         : `${formatAge(fresh.age)}${fresh.state === "stale" ? ", too old" : ""}`;
 
   return (
-    <div className="relative w-full max-w-[440px] overflow-hidden rounded-[24px] border border-garis bg-permukaan p-3 shadow-[0_12px_40px_-12px_rgb(14_43_39/0.18)]">
+    <div className="relative w-full max-w-[440px] overflow-hidden rounded-[24px] border border-line bg-surface p-3 shadow-[0_12px_40px_-12px_rgb(14_43_39/0.18)]">
       {busy && <BorderBeam size={90} duration={2.4} borderWidth={2} />}
       <div className="flex items-center justify-between px-2 pt-1 pb-3">
         <h2 className="text-[17px] font-semibold">Swap</h2>
-        <span className="text-[13px] text-tinta-lembut">Slippage 0.5%</span>
+        <span className="text-[13px] text-ink-soft">Slippage 0.5%</span>
       </div>
 
       <AmountBox
@@ -270,7 +270,7 @@ function SwapCardBody({
             setReceipt(null);
             setError(null);
           }}
-          className="angka w-full min-w-0 bg-transparent text-[32px] leading-none font-medium outline-none focus-visible:outline-none placeholder:text-tinta-lembut/50"
+          className="figure w-full min-w-0 bg-transparent text-[32px] leading-none font-medium outline-none focus-visible:outline-none placeholder:text-ink-soft/50"
         />
         {buying ? <UsdcChip /> : <StockSelect stocks={tickers} symbol={token.symbol} value={token.ticker} onChange={pickStock} />}
       </AmountBox>
@@ -280,15 +280,15 @@ function SwapCardBody({
           type="button"
           onClick={flip}
           aria-label="Switch pay and receive"
-          className="grid size-10 cursor-pointer place-items-center rounded-[14px] border-4 border-permukaan bg-riak text-lumut-tua transition hover:bg-lumut hover:text-white"
+          className="grid size-10 cursor-pointer place-items-center rounded-[14px] border-4 border-surface bg-foam text-moss-dark transition hover:bg-moss hover:text-white"
         >
           <ArrowDownUp className="size-4" />
         </button>
       </div>
 
       <AmountBox label="You receive" balance={showBalance(balances[outSymbol] ?? 0n, outDecimals, outSymbol)}>
-        <output aria-live="polite" className="angka w-full min-w-0 truncate text-[32px] leading-none font-medium">
-          {quote ? formatAmount(quote.amountOut, outDecimals, buying ? 6 : 2) : <span className="text-tinta-lembut/50">0</span>}
+        <output aria-live="polite" className="figure w-full min-w-0 truncate text-[32px] leading-none font-medium">
+          {quote ? formatAmount(quote.amountOut, outDecimals, buying ? 6 : 2) : <span className="text-ink-soft/50">0</span>}
         </output>
         {buying ? <StockSelect stocks={tickers} symbol={token.symbol} value={token.ticker} onChange={pickStock} /> : <UsdcChip />}
       </AmountBox>
@@ -306,9 +306,9 @@ function SwapCardBody({
 
       {/* torn ticket edge */}
       <div aria-hidden="true" className="relative my-4 h-4">
-        <span className="absolute top-0 -left-5 size-4 rounded-full border border-garis bg-kabut" />
-        <span className="absolute top-1/2 right-2 left-2 border-t-2 border-dashed border-garis" />
-        <span className="absolute top-0 -right-5 size-4 rounded-full border border-garis bg-kabut" />
+        <span className="absolute top-0 -left-5 size-4 rounded-full border border-line bg-mist" />
+        <span className="absolute top-1/2 right-2 left-2 border-t-2 border-dashed border-line" />
+        <span className="absolute top-0 -right-5 size-4 rounded-full border border-line bg-mist" />
       </div>
 
       <dl className="space-y-2 px-2 text-[13px]">
@@ -332,42 +332,42 @@ function SwapCardBody({
         type="button"
         onClick={action ? action.run : swap}
         disabled={!action && (Boolean(problem) || busy)}
-        className="mt-4 h-[52px] w-full cursor-pointer rounded-[14px] bg-lumut text-[17px] font-semibold text-white transition hover:bg-lumut-tua disabled:cursor-not-allowed disabled:bg-riak disabled:text-tinta-lembut"
+        className="mt-4 h-[52px] w-full cursor-pointer rounded-[14px] bg-moss text-[17px] font-semibold text-white transition hover:bg-moss-dark disabled:cursor-not-allowed disabled:bg-foam disabled:text-ink-soft"
       >
         {busy ? "Swapping…" : (action?.label ?? problem ?? (isDemo ? "Swap (demo)" : "Swap"))}
       </button>
 
       {busy && wallet?.step && (
-        <p role="status" className="mt-3 px-2 text-[13px] text-tinta-lembut">
+        <p role="status" className="mt-3 px-2 text-[13px] text-ink-soft">
           {wallet.step}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-3 rounded-[12px] bg-turun/10 px-3 py-2 text-[13px] text-turun">
+        <p role="alert" className="mt-3 rounded-[12px] bg-loss/10 px-3 py-2 text-[13px] text-loss">
           {error}
         </p>
       )}
       {receipt && (
-        <div role="status" className="mt-3 flex gap-3 rounded-[16px] bg-riak/60 p-3 text-[13px]">
-          <Check className="mt-0.5 size-4 shrink-0 text-lumut" aria-hidden="true" />
+        <div role="status" className="mt-3 flex gap-3 rounded-[16px] bg-foam/60 p-3 text-[13px]">
+          <Check className="mt-0.5 size-4 shrink-0 text-moss" aria-hidden="true" />
           <p>
             <span className="font-semibold">{receipt.simulated ? "Simulated swap done." : "Swap done."}</span> Paid{" "}
             {receipt.paid}, received {receipt.got}. Fee {receipt.fee} stays in the pool.
             {receipt.explorer && (
-              <a href={receipt.explorer} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 font-medium text-lumut hover:underline">
+              <a href={receipt.explorer} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 font-medium text-moss hover:underline">
                 View on Etherscan
                 <ExternalLink aria-hidden="true" className="size-3" />
               </a>
             )}{" "}
             {/* Feature 9: every swap lands in the history page too. */}
-            <Link href="/history" className="font-medium text-lumut hover:underline">
+            <Link href="/history" className="font-medium text-moss hover:underline">
               See your history
             </Link>
           </p>
         </div>
       )}
       {!isDemo && wallet?.status === "connected" && !wallet.wrongChain && (
-        <p className="mt-3 px-2 text-[13px] text-tinta-lembut">
+        <p className="mt-3 px-2 text-[13px] text-ink-soft">
           Your wallet asks you to approve the token once, then to confirm the swap. Test tokens only.
         </p>
       )}
@@ -387,13 +387,13 @@ function AmountBox({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[16px] bg-kabut p-4 ring-lumut/50 focus-within:ring-2">
-      <div className="flex items-center justify-between text-[13px] text-tinta-lembut">
+    <div className="rounded-[16px] bg-mist p-4 ring-moss/50 focus-within:ring-2">
+      <div className="flex items-center justify-between text-[13px] text-ink-soft">
         <span>{label}</span>
-        <span className="angka">
+        <span className="figure">
           Balance {balance}
           {onMax && (
-            <button type="button" onClick={onMax} className="ml-2 cursor-pointer font-medium text-lumut hover:underline">
+            <button type="button" onClick={onMax} className="ml-2 cursor-pointer font-medium text-moss hover:underline">
               Max
             </button>
           )}
@@ -406,7 +406,7 @@ function AmountBox({
 
 function UsdcChip() {
   return (
-    <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-garis bg-permukaan pr-3 pl-1.5 font-medium">
+    <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-surface pr-3 pl-1.5 font-medium">
       <TokenIcon symbol="USDC" className="size-7 text-[8px]" />
       USDC
     </span>
@@ -425,7 +425,7 @@ function StockSelect({
   onChange: (ticker: string) => void;
 }) {
   return (
-    <span className="relative inline-flex h-10 shrink-0 items-center rounded-full border border-garis bg-permukaan pr-2 pl-1.5">
+    <span className="relative inline-flex h-10 shrink-0 items-center rounded-full border border-line bg-surface pr-2 pl-1.5">
       <TokenIcon symbol={symbol} className="size-7" />
       <select
         aria-label="Stock"
@@ -439,7 +439,7 @@ function StockSelect({
           </option>
         ))}
       </select>
-      <span aria-hidden="true" className="pointer-events-none absolute right-3 text-[11px] text-tinta-lembut">
+      <span aria-hidden="true" className="pointer-events-none absolute right-3 text-[11px] text-ink-soft">
         ▾
       </span>
     </span>
@@ -469,7 +469,7 @@ function IssuerPicker({
 }) {
   return (
     <fieldset className="mt-3 px-1">
-      <legend className="px-1 text-[13px] text-tinta-lembut">
+      <legend className="px-1 text-[13px] text-ink-soft">
         {issuers.length > 1 ? `${ticker} from ${issuers.length} issuers` : `${ticker} issuer`}
       </legend>
       <div role="radiogroup" aria-label={`Issuer of ${ticker}`} className="mt-2 grid grid-cols-2 gap-2">
@@ -482,14 +482,14 @@ function IssuerPicker({
               key={t.symbol}
               className={cn(
                 "flex cursor-pointer items-start gap-3 rounded-[14px] border p-3 transition",
-                checked ? "border-lumut bg-riak/50" : "border-garis bg-permukaan hover:border-lumut/60",
-                "has-focus-visible:ring-2 has-focus-visible:ring-lumut/50",
+                checked ? "border-moss bg-foam/50" : "border-line bg-surface hover:border-moss/60",
+                "has-focus-visible:ring-2 has-focus-visible:ring-moss/50",
               )}
             >
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{t.symbol}</span>
-                <span className="block text-[13px] text-tinta-lembut">{t.issuer}</span>
-                <span className={cn("angka mt-1 block text-[12px]", short ? "text-turun" : "text-tinta-lembut")}>
+                <span className="block text-[13px] text-ink-soft">{t.issuer}</span>
+                <span className={cn("figure mt-1 block text-[12px]", short ? "text-loss" : "text-ink-soft")}>
                   {d === null ? "Pool depth unknown" : short ? `Pool has only ${formatAmount(d, decimals, 2)}` : `In pool ${formatAmount(d, decimals, 2)}`}
                 </span>
               </span>
@@ -500,7 +500,7 @@ function IssuerPicker({
                 checked={checked}
                 onChange={() => onChange(t.symbol)}
                 aria-label={`${t.symbol} by ${t.issuer}`}
-                className="mt-1 size-4 shrink-0 cursor-pointer accent-lumut"
+                className="mt-1 size-4 shrink-0 cursor-pointer accent-moss"
               />
             </label>
           );
@@ -513,8 +513,8 @@ function IssuerPicker({
 function Row({ term, value, tone }: { term: string; value: string; tone?: "warn" | "bad" }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="shrink-0 text-tinta-lembut">{term}</dt>
-      <dd className={cn("angka text-right font-medium", tone === "warn" && "text-koi-tua", tone === "bad" && "text-turun")}>
+      <dt className="shrink-0 text-ink-soft">{term}</dt>
+      <dd className={cn("figure text-right font-medium", tone === "warn" && "text-koi-dark", tone === "bad" && "text-loss")}>
         {value}
       </dd>
     </div>

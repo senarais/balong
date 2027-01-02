@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const chainName = live ? chainFor(live.chainId, live.rpcUrl).name : "Sepolia";
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col bg-kabut font-sans text-tinta">
+      <body className="flex min-h-full flex-col bg-mist font-sans text-ink">
         {/* The pool and the wallet are shared by the header and every section (features 2 and 7). */}
         <PoolProvider mode={mode.name} stocks={DEMO_STOCKS} live={live} demoTickMs={DEMO_TICK_MS}>
           <WalletProvider live={live}>

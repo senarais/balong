@@ -57,29 +57,29 @@ export function IssuerCompare({ stocks }: { stocks: DemoStock[] }) {
   return (
     <section id="issuers" aria-labelledby="issuers-title" className="bg-black text-white">
       <div className="mx-auto max-w-[1240px] px-5 py-16 md:py-22">
-      <h2 id="issuers-title" className="judul-besar max-w-[14ch]">
+      <h2 id="issuers-title" className="heading-large max-w-[14ch]">
         Any issuer, same price
       </h2>
-      <p className="teks mt-6 max-w-[58ch] text-tinta-lembut">
+      <p className="copy mt-6 max-w-[58ch] text-ink-soft">
         One stock can come from more than one issuer. All of its tokens use the same price feed and the same USDC, so you
         pick the issuer you want and nothing else changes.
       </p>
       {pool?.status === "loading" && (
-        <p role="status" className="teks mt-12 text-tinta-lembut">
+        <p role="status" className="copy mt-12 text-ink-soft">
           Reading the pool…
         </p>
       )}
       {pool?.status === "error" && (
-        <p role="alert" className="mt-12 rounded-[20px] bg-turun/15 p-5 text-[16px] text-turun">
+        <p role="alert" className="mt-12 rounded-[20px] bg-loss/15 p-5 text-[16px] text-loss">
           The pool could not be read, so the issuers can&apos;t be compared right now.
         </p>
       )}
       {groups.length > 0 && (
         <>
-          <p className="mt-3 text-[16px] text-tinta-lembut">
+          <p className="mt-3 text-[16px] text-ink-soft">
             {groups.length} stocks, {issuerCount} issuers
             {rows
-              ? registry?.source === "asli"
+              ? registry?.source === "live"
                 ? ", checked against the official list"
                 : ", checked against the sample list"
               : registry?.listMissing
@@ -89,7 +89,7 @@ export function IssuerCompare({ stocks }: { stocks: DemoStock[] }) {
           </p>
           <ul className="mt-10 md:mt-14" aria-label="Stocks and their issuers">
             {groups.map((g) => (
-              <li key={g.ticker} className="border-t border-garis py-8 md:py-10">
+              <li key={g.ticker} className="border-t border-line py-8 md:py-10">
                 <StockLine group={g} usdcDecimals={state?.usdcDecimals ?? 6} />
               </li>
             ))}
@@ -112,14 +112,14 @@ function StockLine({ group: g, usdcDecimals }: { group: StockGroup; usdcDecimals
     <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[300px_minmax(0,1fr)]">
       <div className="flex items-end justify-between gap-4 lg:block">
         <div>
-          <h3 className="judul">{g.name}</h3>
-          <p className="mt-1 text-[16px] text-tinta-lembut">
+          <h3 className="heading">{g.name}</h3>
+          <p className="mt-1 text-[16px] text-ink-soft">
             {named === 1 ? "1 issuer" : `${named} issuers`} in the pool
             {flagged > 0 && `, ${flagged} flagged`}
           </p>
         </div>
         {g.price !== null && (
-          <p className="angka angka-besar text-[32px] leading-none tracking-[-0.04em] lg:mt-6">
+          <p className="figure figure-large text-[32px] leading-none tracking-[-0.04em] lg:mt-6">
             {usd2.format(Number(g.price) / 10 ** g.feedDecimals)}
           </p>
         )}
@@ -148,19 +148,19 @@ function StockLine({ group: g, usdcDecimals }: { group: StockGroup; usdcDecimals
               <li key={t.address}>
                 <div className="flex flex-wrap items-center gap-3">
                   <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: shade(i) }} />
-                  <span className="judul-kecil">{t.symbol}</span>
+                  <span className="heading-small">{t.symbol}</span>
                   <Status tone={s.tone} className="sm:ml-auto">
                     <StatusIndicator />
                     {s.label}
                   </Status>
                 </div>
-                <p className="mt-3 text-[16px] text-tinta-lembut">{t.issuer}</p>
-                <p className="angka text-[16px] text-tinta-lembut">
+                <p className="mt-3 text-[16px] text-ink-soft">{t.issuer}</p>
+                <p className="figure text-[16px] text-ink-soft">
                   {formatAmount(t.reserve, t.tokenDecimals, 2)} in pool
                   {t.priceOk && `, ${usd0.format(Number(t.valueUsdc) / 10 ** usdcDecimals)} (${pct(t.share)})`}
                 </p>
                 {isSwappable(t) && (
-                  <Link href={swapHref(t.symbol)} className="tombol tombol-garis tombol-kecil mt-4">
+                  <Link href={swapHref(t.symbol)} className="btn btn-outline btn-small mt-4">
                     Swap {t.symbol}
                   </Link>
                 )}
@@ -185,7 +185,7 @@ function StockLine({ group: g, usdcDecimals }: { group: StockGroup; usdcDecimals
             </Banner>
           ))}
           {g.warnings.length === 0 && g.missing.length === 0 && swappable > 0 && (
-            <p className="flex items-center gap-2 text-[14px] text-tinta-lembut">
+            <p className="flex items-center gap-2 text-[14px] text-ink-soft">
               <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
               {swappable === g.tokens.length
                 ? `Every issuer of ${g.ticker} can be swapped at one price.`

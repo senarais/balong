@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-With no settings at all the site opens in **demo mode ("mode contoh")**: the whole UI works on sample data and nothing touches real funds. Copy `.env.example` to `.env.local` and fill it in to use live mode. Demo mode can still be opened at `/mode?set=contoh` (and left at `/mode?set=asli`).
+With no settings at all the site opens in **demo mode**: the whole UI works on sample data and nothing touches real funds. Copy `.env.example` to `.env.local` and fill it in to use live mode. Demo mode can still be opened at `/mode?set=demo` (and left at `/mode?set=live`).
 
 ## Checks
 
@@ -75,29 +75,29 @@ prices count as too old and swaps stop. The price sender below keeps them fresh.
 
 ## Security check
 
-`docs/keamanan-kontrak.md` lists what the contract check found (Indonesian): two fixes with tests in
-`contracts/test/Keamanan.ts`, what was checked and is fine, and what is still open.
+`docs/contract-security.md` lists what the contract check found: two fixes with tests in
+`contracts/test/Security.ts`, what was checked and is fine, and what is still open.
 
 ## Price sender (Sepolia)
 
-`contracts/scripts/kirim-harga.ts` sends the latest stock prices to the pool's mock feeds. It reads
+`contracts/scripts/send-prices.ts` sends the latest stock prices to the pool's mock feeds. It reads
 the feeds from the pool itself (`listedStocks`, then each stock's feed, once per stock), takes the
 ticker from the feed's description ("NVDA / USD (mock)") and calls `setAnswer`.
 
 ```bash
 cd contracts
-npx hardhat run scripts/kirim-harga.ts --network sepolia            # needs the keys below
-HARGA_TETAP="NVDA=182.4,TSLA=431.1" npx hardhat run scripts/kirim-harga.ts --network localhost
-DRY_RUN=1 npx hardhat run scripts/kirim-harga.ts --network sepolia  # only shows what it would send
+npx hardhat run scripts/send-prices.ts --network sepolia            # needs the keys below
+FIXED_PRICES="NVDA=182.4,TSLA=431.1" npx hardhat run scripts/send-prices.ts --network localhost
+DRY_RUN=1 npx hardhat run scripts/send-prices.ts --network sepolia  # only shows what it would send
 ```
 
 - Prices come from Finnhub when `FINNHUB_API_KEY` is set (then Yahoo if Finnhub fails), otherwise
-  from Yahoo Finance's public chart page, or from `HARGA_TETAP` when given.
-- When the source fails, or a price moves more than 25% from the current one (`MAX_STEP_PERSEN`), it
+  from Yahoo Finance's public chart page, or from `FIXED_PRICES` when given.
+- When the source fails, or a price moves more than 25% from the current one (`MAX_STEP_PERCENT`), it
   sends the current price again instead, so the feed stays fresh and swaps keep working. The run then
   ends red so someone looks at the source.
 - A key that doesn't own a feed changes nothing there; only the deployer owns the mock feeds.
-- `.github/workflows/kirim-harga.yml` runs it every 6 hours and by hand (with optional fixed prices or
+- `.github/workflows/send-prices.yml` runs it every 6 hours and by hand (with optional fixed prices or
   a dry run). It needs the repository secrets `SEPOLIA_RPC_URL`, `SEPOLIA_PRIVATE_KEY` (the deployer's
   key, with Sepolia test ETH for gas) and `BALONG_POOL_ADDRESS`; `FINNHUB_API_KEY` is optional. While
   the first two are empty, the run only says so and sends nothing. GitHub pauses scheduled runs in a

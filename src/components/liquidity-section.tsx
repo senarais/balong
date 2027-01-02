@@ -53,7 +53,7 @@ type Gate = { problem: string | null; action: { label: string; run: () => void }
 function useLiquidityWallet(): { balances: Record<string, bigint> | null; gate: Gate; live: boolean } {
   const shared = usePool();
   const wallet = useWallet();
-  const live = shared?.mode !== "contoh";
+  const live = shared?.mode !== "demo";
   if (!wallet) {
     const balances = live ? null : (shared?.wallet ?? null);
     return { balances, gate: { problem: balances ? null : "Connect a wallet", action: null }, live };
@@ -76,14 +76,14 @@ export function LiquiditySection() {
       <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-16 md:py-22 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-16">
         <div className="flex flex-col gap-10">
           <div>
-            <h2 id="liquidity-title" className="judul-besar max-w-[12ch]">
+            <h2 id="liquidity-title" className="heading-large max-w-[12ch]">
               Fill the pool, share the fees
             </h2>
-            <p className="teks mt-6 max-w-[54ch] text-tinta-lembut">
+            <p className="copy mt-6 max-w-[54ch] text-ink-soft">
               Put in USDC or any listed stock token and get pool shares ({SHARE_SYMBOL}). Adding pays the same 0.3% as a
               swap. Every fee stays in the pool, so each share is worth a little more after every swap.
             </p>
-            <p className="teks mt-4 max-w-[54ch] text-tinta-lembut">
+            <p className="copy mt-4 max-w-[54ch] text-ink-soft">
               Withdrawing pays your part of every token the pool holds. It needs no price, so it works even when a price is
               too old or the pool is paused.
             </p>
@@ -112,56 +112,56 @@ function Position({ state, activity }: { state: PoolState | null; activity: Acti
   const pct = state ? shareOfPool(shares, state.totalShares) : 0;
   const valueNumber = value === null ? null : toNumber(value, state?.usdcDecimals ?? USDC_DECIMALS);
   return (
-    <div className="kartu-kobalt mt-auto rounded-[20px] p-6 md:rounded-[28px] md:p-8">
+    <div className="card-cobalt mt-auto rounded-[20px] p-6 md:rounded-[28px] md:p-8">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="judul-kecil">Your position</h3>
+        <h3 className="heading-small">Your position</h3>
         {wallet ? (
           live ? (
-            <span className="label-pil">Your wallet</span>
+            <span className="label-pill">Your wallet</span>
           ) : (
-            <span className="label-pil">Sample wallet</span>
+            <span className="label-pill">Sample wallet</span>
           )
         ) : (
-          <span className="label-pil">Needs a wallet</span>
+          <span className="label-pill">Needs a wallet</span>
         )}
       </div>
       {!state ? (
-        <p className="mt-4 text-[15px] text-tinta-lembut">The pool isn&apos;t read yet.</p>
+        <p className="mt-4 text-[15px] text-ink-soft">The pool isn&apos;t read yet.</p>
       ) : (
         <>
           <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3">
             <div className="col-span-full">
-              <dt className="text-[14px] text-tinta-lembut">Worth now</dt>
-              <dd className="angka angka-besar mt-1 text-[clamp(56px,6.4vw,88px)] leading-none tracking-[-0.05em] whitespace-nowrap">
+              <dt className="text-[14px] text-ink-soft">Worth now</dt>
+              <dd className="figure figure-large mt-1 text-[clamp(56px,6.4vw,88px)] leading-none tracking-[-0.05em] whitespace-nowrap">
                 {!wallet ? (
                   "-"
                 ) : valueNumber === null ? (
-                  <span className="text-[17px] text-turun">no price</span>
+                  <span className="text-[17px] text-loss">no price</span>
                 ) : (
                   <>
-                    $<NumberTicker value={valueNumber} decimalPlaces={2} className="text-tinta" />
+                    $<NumberTicker value={valueNumber} decimalPlaces={2} className="text-ink" />
                   </>
                 )}
               </dd>
             </div>
             <div>
-              <dt className="text-[14px] text-tinta-lembut">Your pool shares</dt>
-              <dd className="angka mt-1 text-[18px] font-semibold">
+              <dt className="text-[14px] text-ink-soft">Your pool shares</dt>
+              <dd className="figure mt-1 text-[18px] font-semibold">
                 {wallet ? `${formatAmount(shares, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}` : "-"}
-                {wallet && shares > 0n && <span className="block text-[13px] text-tinta-lembut">{pct.toFixed(4)}% of the pool</span>}
+                {wallet && shares > 0n && <span className="block text-[13px] text-ink-soft">{pct.toFixed(4)}% of the pool</span>}
               </dd>
             </div>
             <div>
-              <dt className="text-[14px] text-tinta-lembut">One share is worth</dt>
-              <dd className="angka mt-1 text-[18px] font-semibold">{price === null ? "no price" : `$${price.toFixed(6)}`}</dd>
+              <dt className="text-[14px] text-ink-soft">One share is worth</dt>
+              <dd className="figure mt-1 text-[18px] font-semibold">{price === null ? "no price" : `$${price.toFixed(6)}`}</dd>
             </div>
             <div>
-              <dt className="text-[14px] text-tinta-lembut">Shares that exist</dt>
-              <dd className="angka mt-1 text-[18px] font-semibold">{formatAmount(state.totalShares, SHARE_DECIMALS, 2)}</dd>
+              <dt className="text-[14px] text-ink-soft">Shares that exist</dt>
+              <dd className="figure mt-1 text-[18px] font-semibold">{formatAmount(state.totalShares, SHARE_DECIMALS, 2)}</dd>
             </div>
           </dl>
           {!wallet && (
-            <p className="mt-6 text-[14px] text-tinta-lembut">
+            <p className="mt-6 text-[14px] text-ink-soft">
               Your own shares show here once you connect a wallet.
               {connected && connected.status !== "connected" && (
                 <button type="button" onClick={connected.openPicker} className="ml-1 cursor-pointer font-semibold text-white underline underline-offset-4">
@@ -173,13 +173,13 @@ function Position({ state, activity }: { state: PoolState | null; activity: Acti
         </>
       )}
       {activity.length > 0 && (
-        <div className="mt-6 border-t border-garis pt-4">
-          <h4 className="text-[14px] text-tinta-lembut">Your activity (this visit)</h4>
+        <div className="mt-6 border-t border-line pt-4">
+          <h4 className="text-[14px] text-ink-soft">Your activity (this visit)</h4>
           <AnimatedList delay={300} aria-label="Your liquidity activity" className="mt-3 items-stretch">
             {activity.map((a) => (
-              <div key={a.id} className="rounded-[12px] border border-garis p-3 text-[14px]">
-                <p className="font-medium text-tinta">{a.text}</p>
-                <p className="angka text-tinta-lembut">{a.detail}</p>
+              <div key={a.id} className="rounded-[12px] border border-line p-3 text-[14px]">
+                <p className="font-medium text-ink">{a.text}</p>
+                <p className="figure text-ink-soft">{a.detail}</p>
               </div>
             ))}
           </AnimatedList>
@@ -197,10 +197,10 @@ function LiquidityCard({ state, log }: { state: PoolState | null; log: (text: st
   const wallet = useWallet();
   if (!shared) return null;
   return (
-    <div className="terang relative w-full self-start overflow-hidden rounded-[20px] bg-white p-4 md:rounded-[28px] md:p-5 lg:sticky lg:top-24">
+    <div className="light relative w-full self-start overflow-hidden rounded-[20px] bg-white p-4 md:rounded-[28px] md:p-5 lg:sticky lg:top-24">
       {busy && <BorderBeam size={90} duration={2.4} borderWidth={2} />}
       <div className="flex items-center justify-between gap-3 px-2 pt-1 pb-3">
-        <h3 className="judul-kecil">Liquidity</h3>
+        <h3 className="heading-small">Liquidity</h3>
         <div role="tablist" aria-label="Add or withdraw" className="flex gap-1.5">
           {(["add", "withdraw"] as const).map((t) => (
             <Pill
@@ -224,7 +224,7 @@ function LiquidityCard({ state, log }: { state: PoolState | null; log: (text: st
       </div>
       <div role="tabpanel" id={`liq-panel-${tab}`} aria-labelledby={`liq-tab-${tab}`}>
         {!state ? (
-          <p className="px-2 pb-2 text-[15px] text-tinta-lembut">
+          <p className="px-2 pb-2 text-[15px] text-ink-soft">
             {shared.pool.status === "loading" ? "Reading the pool…" : "The pool can't be read right now."}
           </p>
         ) : tab === "add" ? (
@@ -234,18 +234,18 @@ function LiquidityCard({ state, log }: { state: PoolState | null; log: (text: st
         )}
       </div>
       {busy && wallet?.step && (
-        <p role="status" className="mt-3 px-2 text-[13px] text-tinta-lembut">
+        <p role="status" className="mt-3 px-2 text-[13px] text-ink-soft">
           {wallet.step}
         </p>
       )}
       {receipt &&
         (receipt.ok ? (
-          <div role="status" className="mt-3 flex gap-3 rounded-[16px] bg-riak/60 p-3 text-[13px]">
-            <Check className="mt-0.5 size-4 shrink-0 text-lumut" aria-hidden="true" />
+          <div role="status" className="mt-3 flex gap-3 rounded-[16px] bg-foam/60 p-3 text-[13px]">
+            <Check className="mt-0.5 size-4 shrink-0 text-moss" aria-hidden="true" />
             <p>
               {receipt.text}
               {receipt.explorer && (
-                <a href={receipt.explorer} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 font-medium text-lumut hover:underline">
+                <a href={receipt.explorer} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 font-medium text-moss hover:underline">
                   View on Etherscan
                   <ExternalLink aria-hidden="true" className="size-3" />
                 </a>
@@ -253,12 +253,12 @@ function LiquidityCard({ state, log }: { state: PoolState | null; log: (text: st
             </p>
           </div>
         ) : (
-          <p role="alert" className="mt-3 rounded-[12px] bg-turun/10 px-3 py-2 text-[13px] text-turun">
+          <p role="alert" className="mt-3 rounded-[12px] bg-loss/10 px-3 py-2 text-[13px] text-loss">
             {receipt.text}
           </p>
         ))}
-      {shared.mode !== "contoh" && wallet?.status === "connected" && !wallet.wrongChain && (
-        <p className="mt-3 px-2 text-[13px] text-tinta-lembut">
+      {shared.mode !== "demo" && wallet?.status === "connected" && !wallet.wrongChain && (
+        <p className="mt-3 px-2 text-[13px] text-ink-soft">
           Your wallet asks you to approve the token once, then to confirm. Test tokens only.
         </p>
       )}
@@ -347,7 +347,7 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
   return (
     <>
       <fieldset className="px-1">
-        <legend className="px-1 text-[13px] text-tinta-lembut">Token to add</legend>
+        <legend className="px-1 text-[13px] text-ink-soft">Token to add</legend>
         <div role="radiogroup" aria-label="Token to add" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {assets.map((a) => {
             const checked = a.symbol === asset.symbol;
@@ -358,8 +358,8 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
                 key={a.symbol}
                 className={cn(
                   "flex cursor-pointer items-center gap-2 rounded-[14px] border p-2.5 transition",
-                  checked ? "border-lumut bg-riak/50" : "border-garis bg-permukaan hover:border-lumut/60",
-                  "has-focus-visible:ring-2 has-focus-visible:ring-lumut/50",
+                  checked ? "border-moss bg-foam/50" : "border-line bg-surface hover:border-moss/60",
+                  "has-focus-visible:ring-2 has-focus-visible:ring-moss/50",
                 )}
               >
                 <input
@@ -378,7 +378,7 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
                 <TokenIcon symbol={a.symbol} className="size-7 shrink-0 text-[9px]" />
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-medium">{a.symbol}</span>
-                  <span className={cn("angka block truncate text-[11px]", stale ? "text-turun" : "text-tinta-lembut")}>
+                  <span className={cn("figure block truncate text-[11px]", stale ? "text-loss" : "text-ink-soft")}>
                     {stale ? "price too old" : wallet ? `Have ${formatAmount(wallet[a.symbol] ?? 0n, a.decimals, 2)}` : a.label}
                   </span>
                 </span>
@@ -388,17 +388,17 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
         </div>
       </fieldset>
 
-      <div className="mt-3 rounded-[16px] bg-kabut p-4 ring-lumut/50 focus-within:ring-2">
-        <div className="flex items-center justify-between text-[13px] text-tinta-lembut">
+      <div className="mt-3 rounded-[16px] bg-mist p-4 ring-moss/50 focus-within:ring-2">
+        <div className="flex items-center justify-between text-[13px] text-ink-soft">
           <span>You add</span>
-          <span className="angka">
+          <span className="figure">
             Balance {wallet ? `${formatAmount(balance, asset.decimals, 4)} ${asset.symbol}` : "-"}
             {wallet && (
               <button
                 type="button"
                 onClick={() => setAmountText(formatAmount(balance, asset.decimals, asset.decimals).replaceAll(",", ""))}
                 aria-label={`Add all your ${asset.symbol}`}
-                className="ml-2 cursor-pointer font-medium text-lumut hover:underline"
+                className="ml-2 cursor-pointer font-medium text-moss hover:underline"
               >
                 Max
               </button>
@@ -415,9 +415,9 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
               setAmountText(e.target.value.replace(",", "."));
               setReceipt(null);
             }}
-            className="angka w-full min-w-0 bg-transparent text-[32px] leading-none font-medium outline-none placeholder:text-tinta-lembut/50"
+            className="figure w-full min-w-0 bg-transparent text-[32px] leading-none font-medium outline-none placeholder:text-ink-soft/50"
           />
-          <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-garis bg-permukaan pr-3 pl-1.5 font-medium">
+          <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-surface pr-3 pl-1.5 font-medium">
             <TokenIcon symbol={asset.symbol} className="size-7 text-[8px]" />
             {asset.symbol}
           </span>
@@ -437,9 +437,9 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
         type="button"
         onClick={add}
         disabled={!(gate.action && !problem) && (Boolean(problem) || busy)}
-        className="mt-4 h-14 w-full cursor-pointer rounded-full bg-lumut text-[17px] font-semibold text-white transition hover:bg-lumut-tua disabled:cursor-not-allowed disabled:bg-riak disabled:text-tinta-lembut"
+        className="mt-4 h-14 w-full cursor-pointer rounded-full bg-moss text-[17px] font-semibold text-white transition hover:bg-moss-dark disabled:cursor-not-allowed disabled:bg-foam disabled:text-ink-soft"
       >
-        {busy ? "Adding…" : (problem ?? gate.action?.label ?? (shared.mode === "contoh" ? "Add liquidity (demo)" : "Add liquidity"))}
+        {busy ? "Adding…" : (problem ?? gate.action?.label ?? (shared.mode === "demo" ? "Add liquidity (demo)" : "Add liquidity"))}
       </button>
     </>
   );
@@ -510,10 +510,10 @@ function WithdrawPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
 
   return (
     <>
-      <div className="rounded-[16px] bg-kabut p-4 ring-lumut/50 focus-within:ring-2">
-        <div className="flex items-center justify-between text-[13px] text-tinta-lembut">
+      <div className="rounded-[16px] bg-mist p-4 ring-moss/50 focus-within:ring-2">
+        <div className="flex items-center justify-between text-[13px] text-ink-soft">
           <span>Pool shares to withdraw</span>
-          <span className="angka">You have {wallet ? `${formatAmount(owned, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}` : "-"}</span>
+          <span className="figure">You have {wallet ? `${formatAmount(owned, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}` : "-"}</span>
         </div>
         <div className="mt-3 flex items-center gap-3">
           <input
@@ -525,9 +525,9 @@ function WithdrawPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
               setSharesText(e.target.value.replace(",", "."));
               setReceipt(null);
             }}
-            className="angka w-full min-w-0 bg-transparent text-[32px] leading-none font-medium outline-none placeholder:text-tinta-lembut/50"
+            className="figure w-full min-w-0 bg-transparent text-[32px] leading-none font-medium outline-none placeholder:text-ink-soft/50"
           />
-          <span className="inline-flex h-10 shrink-0 items-center rounded-full border border-garis bg-permukaan px-3 font-medium">
+          <span className="inline-flex h-10 shrink-0 items-center rounded-full border border-line bg-surface px-3 font-medium">
             {SHARE_SYMBOL}
           </span>
         </div>
@@ -541,16 +541,16 @@ function WithdrawPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
       </div>
 
       <div className="mt-4 px-2">
-        <h4 className="text-[13px] text-tinta-lembut">You get back</h4>
+        <h4 className="text-[13px] text-ink-soft">You get back</h4>
         {payouts.length === 0 ? (
-          <p className="mt-2 text-[13px] text-tinta-lembut">Your part of every token in the pool, in the same mix as the pool.</p>
+          <p className="mt-2 text-[13px] text-ink-soft">Your part of every token in the pool, in the same mix as the pool.</p>
         ) : (
           <ul aria-label="You get back" className="mt-2 space-y-1.5 text-[13px]">
             {payouts.map((p) => (
               <li key={p.symbol} className="flex items-center gap-2">
                 <TokenIcon symbol={p.symbol} className="size-6 text-[8px]" />
                 <span className="flex-1">{p.symbol}</span>
-                <span className="angka font-medium">
+                <span className="figure font-medium">
                   {formatAmount(p.amount, p.decimals, p.symbol === "USDC" ? 2 : p.decimals === STOCK_DECIMALS ? 6 : 4)}
                 </span>
               </li>
@@ -563,9 +563,9 @@ function WithdrawPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
         type="button"
         onClick={withdraw}
         disabled={!(gate.action && !problem) && (Boolean(problem) || busy)}
-        className="mt-4 h-14 w-full cursor-pointer rounded-full bg-lumut text-[17px] font-semibold text-white transition hover:bg-lumut-tua disabled:cursor-not-allowed disabled:bg-riak disabled:text-tinta-lembut"
+        className="mt-4 h-14 w-full cursor-pointer rounded-full bg-moss text-[17px] font-semibold text-white transition hover:bg-moss-dark disabled:cursor-not-allowed disabled:bg-foam disabled:text-ink-soft"
       >
-        {busy ? "Withdrawing…" : (problem ?? gate.action?.label ?? (shared.mode === "contoh" ? "Withdraw (demo)" : "Withdraw"))}
+        {busy ? "Withdrawing…" : (problem ?? gate.action?.label ?? (shared.mode === "demo" ? "Withdraw (demo)" : "Withdraw"))}
       </button>
     </>
   );
@@ -574,8 +574,8 @@ function WithdrawPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
 function Row({ term, value }: { term: string; value: string }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="shrink-0 text-tinta-lembut">{term}</dt>
-      <dd className="angka text-right font-medium">{value}</dd>
+      <dt className="shrink-0 text-ink-soft">{term}</dt>
+      <dd className="figure text-right font-medium">{value}</dd>
     </div>
   );
 }

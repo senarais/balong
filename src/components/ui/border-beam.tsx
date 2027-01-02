@@ -1,6 +1,6 @@
 // Source: Magic UI "Border Beam" https://magicui.design/docs/components/border-beam
 // Code: github.com/magicuidesign/magicui apps/www/registry/magicui/border-beam.tsx (MIT License, (c) Magic UI).
-// Changes for Balong: default colors are the palette (koi to lumut).
+// Changes for Balong: default colors are the palette (koi to moss).
 "use client"
 
 import { motion, type MotionStyle, type Transition } from "motion/react"
@@ -60,7 +60,7 @@ export const BorderBeam = ({
   delay = 0,
   duration = 6,
   colorFrom = "var(--koi)",
-  colorTo = "var(--lumut)",
+  colorTo = "var(--moss)",
   transition,
   style,
   reverse = false,

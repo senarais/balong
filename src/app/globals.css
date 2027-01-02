@@ -4,56 +4,56 @@
 @import "@fontsource/schibsted-grotesk/600.css";
 @import "@fontsource/schibsted-grotesk/700.css";
 
-/* Balong palette: see design.md (pond / kolam). */
+/* Balong palette: see design.md (a pond). */
 :root {
-  --kabut: #f3f6f2;
-  --permukaan: #ffffff;
-  --garis: #d9e3dc;
-  --tinta: #11302c;
-  --tinta-lembut: #5b716b;
-  --lumut: #1d6b57;
-  --lumut-tua: #155444;
-  --riak: #d7eae2;
+  --mist: #f3f6f2;
+  --surface: #ffffff;
+  --line: #d9e3dc;
+  --ink: #11302c;
+  --ink-soft: #5b716b;
+  --moss: #1d6b57;
+  --moss-dark: #155444;
+  --foam: #d7eae2;
   --koi: #e9a23b;
-  --koi-muda: #fbebd0;
-  --koi-tua: #7a4e0e;
-  --dalam: #0e2b27;
-  --dalam-teks: #e8f1ec;
-  --naik: #1e8a5a;
-  --turun: #c2453d;
+  --koi-light: #fbebd0;
+  --koi-dark: #7a4e0e;
+  --deep: #0e2b27;
+  --deep-text: #e8f1ec;
+  --gain: #1e8a5a;
+  --loss: #c2453d;
 
   /* names the copied component code expects */
-  --background: var(--kabut);
-  --foreground: var(--tinta);
+  --background: var(--mist);
+  --foreground: var(--ink);
 }
 
 @theme inline {
-  --color-kabut: var(--kabut);
-  --color-permukaan: var(--permukaan);
-  --color-garis: var(--garis);
-  --color-tinta: var(--tinta);
-  --color-tinta-lembut: var(--tinta-lembut);
-  --color-lumut: var(--lumut);
-  --color-lumut-tua: var(--lumut-tua);
-  --color-riak: var(--riak);
+  --color-mist: var(--mist);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-moss: var(--moss);
+  --color-moss-dark: var(--moss-dark);
+  --color-foam: var(--foam);
   --color-koi: var(--koi);
-  --color-koi-muda: var(--koi-muda);
-  --color-koi-tua: var(--koi-tua);
-  --color-dalam: var(--dalam);
-  --color-dalam-teks: var(--dalam-teks);
-  --color-naik: var(--naik);
-  --color-turun: var(--turun);
+  --color-koi-light: var(--koi-light);
+  --color-koi-dark: var(--koi-dark);
+  --color-deep: var(--deep);
+  --color-deep-text: var(--deep-text);
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-border: var(--garis);
-  --color-muted: var(--riak);
-  --color-muted-foreground: var(--tinta-lembut);
+  --color-border: var(--line);
+  --color-muted: var(--foam);
+  --color-muted-foreground: var(--ink-soft);
 
   --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
 
-  --radius-kartu: 24px;
-  --radius-kotak: 16px;
-  --radius-tombol: 14px;
+  --radius-card: 24px;
+  --radius-box: 16px;
+  --radius-btn: 14px;
 
   /* Magic UI keyframes (MIT): ripple, orbiting-circles, marquee */
   --animate-ripple: ripple var(--duration, 2s) ease calc(var(--i, 0) * 0.2s) infinite;
@@ -99,8 +99,8 @@
 }
 
 html {
-  background: var(--kabut);
-  color: var(--tinta);
+  background: var(--mist);
+  color: var(--ink);
 }
 
 body {
@@ -108,14 +108,14 @@ body {
   font-feature-settings: "tnum" 0;
 }
 
-.angka {
+.figure {
   font-variant-numeric: tabular-nums;
 }
 
 /* In the base layer so a component can replace it (the swap card rings the whole amount box). */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--lumut);
+    outline: 2px solid var(--moss);
     outline-offset: 2px;
   }
 }

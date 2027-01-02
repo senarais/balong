@@ -14,10 +14,10 @@ export const Status = ({ className, tone, ...props }: StatusProps) => (
     className={cn(
       "group inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[13px] font-medium whitespace-nowrap",
       tone,
-      tone === "ok" && "bg-riak text-lumut-tua",
-      tone === "wait" && "bg-koi-muda text-koi-tua",
-      tone === "off" && "bg-kabut text-tinta-lembut",
-      tone === "alert" && "bg-turun/10 text-turun",
+      tone === "ok" && "bg-foam text-moss-dark",
+      tone === "wait" && "bg-koi-light text-koi-dark",
+      tone === "off" && "bg-mist text-ink-soft",
+      tone === "alert" && "bg-loss/10 text-loss",
       className,
     )}
     {...props}
@@ -29,13 +29,13 @@ export const StatusIndicator = ({ className, ...props }: HTMLAttributes<HTMLSpan
     <span
       className={cn(
         "absolute inline-flex h-full w-full rounded-full opacity-75 motion-safe:animate-ping",
-        "group-[.ok]:bg-naik group-[.wait]:bg-koi group-[.off]:hidden group-[.alert]:bg-turun",
+        "group-[.ok]:bg-gain group-[.wait]:bg-koi group-[.off]:hidden group-[.alert]:bg-loss",
       )}
     />
     <span
       className={cn(
         "relative inline-flex size-2 rounded-full",
-        "group-[.ok]:bg-naik group-[.wait]:bg-koi group-[.off]:bg-tinta-lembut/60 group-[.alert]:bg-turun",
+        "group-[.ok]:bg-gain group-[.wait]:bg-koi group-[.off]:bg-ink-soft/60 group-[.alert]:bg-loss",
       )}
     />
   </span>

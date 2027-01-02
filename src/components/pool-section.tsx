@@ -15,34 +15,34 @@ const usdText = (units: bigint, decimals: number) => usd0.format(Number(units) /
 export function PoolSection() {
   const shared = usePool();
   return (
-    <section id="pool" aria-labelledby="pool-title" className="terang bg-white">
+    <section id="pool" aria-labelledby="pool-title" className="light bg-white">
       <div className="mx-auto max-w-[1240px] px-5 py-16 md:py-22">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-end">
-          <h2 id="pool-title" className="judul-besar max-w-[13ch]">
+          <h2 id="pool-title" className="heading-large max-w-[13ch]">
             One reserve pays every seller
           </h2>
-          <p className="teks text-tinta-lembut">
+          <p className="copy text-ink-soft">
             USDC that comes in for NVIDIA can pay out someone selling Tesla. Liquidity is never split stock by stock.
           </p>
         </div>
         {shared && (
           <div className="mt-10 md:mt-14">
             {shared.pool.status === "loading" && (
-              <p role="status" className="teks rounded-[20px] bg-kabut p-8 text-tinta-lembut">
+              <p role="status" className="copy rounded-[20px] bg-mist p-8 text-ink-soft">
                 Reading the pool from the contract…
               </p>
             )}
             {shared.pool.status === "error" && (
-              <div role="alert" className="rounded-[20px] bg-kabut p-8 text-[16px]">
-                <p className="judul-kecil">Couldn&apos;t read the pool.</p>
-                <p className="mt-2 break-words text-tinta-lembut">{shared.pool.message}</p>
-                <p className="mt-1 text-tinta-lembut">No numbers are shown rather than made-up ones. Demo mode still works.</p>
-                <button type="button" onClick={shared.reload} className="tombol tombol-isi mt-6">
+              <div role="alert" className="rounded-[20px] bg-mist p-8 text-[16px]">
+                <p className="heading-small">Couldn&apos;t read the pool.</p>
+                <p className="mt-2 break-words text-ink-soft">{shared.pool.message}</p>
+                <p className="mt-1 text-ink-soft">No numbers are shown rather than made-up ones. Demo mode still works.</p>
+                <button type="button" onClick={shared.reload} className="btn btn-solid mt-6">
                   Try again
                 </button>
               </div>
             )}
-            {shared.pool.status === "ready" && <Tank state={shared.pool.state} isDemo={shared.mode === "contoh"} />}
+            {shared.pool.status === "ready" && <Tank state={shared.pool.state} isDemo={shared.mode === "demo"} />}
           </div>
         )}
       </div>
@@ -89,19 +89,19 @@ function Tank({ state, isDemo }: { state: PoolState; isDemo: boolean }) {
         Pool total {usdText(summary.totalUsdc, dec)}. USDC is {usdcShare}% of the pool.
       </p>
       <div
-        className="tangki"
+        className="tank"
         style={{ "--usdc": `${Math.min(70, Math.max(30, summary.usdcShare))}%` } as React.CSSProperties}
       >
-        <div className="tangki-usdc text-white" style={{ background: USDC_COLOR }}>
-          <p className="judul-kecil">USDC</p>
+        <div className="tank-usdc text-white" style={{ background: USDC_COLOR }}>
+          <p className="heading-small">USDC</p>
           <div>
-            <p className="angka angka-besar text-[clamp(48px,6vw,84px)] leading-none tracking-[-0.05em]">
+            <p className="figure figure-large text-[clamp(48px,6vw,84px)] leading-none tracking-[-0.05em]">
               {usdText(state.usdcReserve, dec)}
             </p>
             <p className="mt-3 max-w-[30ch] text-[16px] leading-normal">{usdcShare}% of the pool, shared by every stock</p>
           </div>
         </div>
-        <ul className="tangki-saham" aria-label="Stock tokens in the pool">
+        <ul className="tank-stocks" aria-label="Stock tokens in the pool">
           {tiles(summary.rows).map(({ row, along, size, across, part }) => (
             <li
               key={row.symbol}
@@ -116,14 +116,14 @@ function Tank({ state, isDemo }: { state: PoolState; isDemo: boolean }) {
             >
               <div
                 className="flex h-full flex-col justify-between gap-2 overflow-hidden p-4 text-[14px] leading-snug text-black md:p-5"
-                style={{ background: row.priceOk && row.listed ? stockColor(row.ticker) : "var(--garis)" }}
+                style={{ background: row.priceOk && row.listed ? stockColor(row.ticker) : "var(--line)" }}
               >
                 <p>
-                  <span className="judul-kecil block">{row.symbol}</span>
+                  <span className="heading-small block">{row.symbol}</span>
                   {row.issuer}
                   {!row.listed && ", unlisted"}
                 </p>
-                <p className="angka">
+                <p className="figure">
                   <span className="block text-[18px] font-semibold">
                     {row.priceOk ? usdText(row.valueUsdc, dec) : "no price"}
                   </span>
@@ -137,19 +137,19 @@ function Tank({ state, isDemo }: { state: PoolState; isDemo: boolean }) {
       <div className="mt-8 flex flex-col gap-6 text-[16px] sm:flex-row sm:justify-between">
         <dl className="grid grid-cols-2 gap-x-6 sm:flex sm:gap-x-10">
         <div>
-          <dt className="text-tinta-lembut">Total value</dt>
-          <dd className="angka angka-besar mt-1 text-[30px] leading-none sm:text-[40px] tracking-[-0.04em]">{usdText(summary.totalUsdc, dec)}</dd>
+          <dt className="text-ink-soft">Total value</dt>
+          <dd className="figure figure-large mt-1 text-[30px] leading-none sm:text-[40px] tracking-[-0.04em]">{usdText(summary.totalUsdc, dec)}</dd>
         </div>
         <div>
-          <dt className="text-tinta-lembut">Swap fees earned</dt>
-          <dd className="angka angka-besar mt-1 text-[30px] leading-none sm:text-[40px] tracking-[-0.04em]">
+          <dt className="text-ink-soft">Swap fees earned</dt>
+          <dd className="figure figure-large mt-1 text-[30px] leading-none sm:text-[40px] tracking-[-0.04em]">
             {formatAmount(state.feesUsdc, dec, 2)} USDC
           </dd>
         </div>
         </dl>
         <div className="flex flex-col items-start gap-3 sm:items-end sm:text-right">
-          <p className="max-w-[36ch] text-tinta-lembut">Fees stay in the pool and raise the value of every pool share.</p>
-          <span className="rounded-full bg-kabut px-3 py-1 text-[14px] font-semibold">
+          <p className="max-w-[36ch] text-ink-soft">Fees stay in the pool and raise the value of every pool share.</p>
+          <span className="rounded-full bg-mist px-3 py-1 text-[14px] font-semibold">
             {isDemo ? "Sample reserves" : "From the contract"}
           </span>
         </div>

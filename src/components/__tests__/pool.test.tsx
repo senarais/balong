@@ -33,8 +33,8 @@ describe("one shared pool on the page", () => {
   it("books a demo swap into the pool card", async () => {
     vi.useFakeTimers();
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
-        <SwapCard stocks={DEMO_STOCKS} mode="contoh" />
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
+        <SwapCard stocks={DEMO_STOCKS} mode="demo" />
         <PoolSection />
       </PoolProvider>,
     );
@@ -57,8 +57,8 @@ describe("one shared pool on the page", () => {
     const small = demoPool(DEMO_STOCKS);
     small.tokens[0] = { ...small.tokens[0], reserve: 2n * 10n ** 18n }; // only 2 NVDAon left
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null} demoState={small}>
-        <SwapCard stocks={DEMO_STOCKS} mode="contoh" />
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null} demoState={small}>
+        <SwapCard stocks={DEMO_STOCKS} mode="demo" />
       </PoolProvider>,
     );
     fireEvent.change(screen.getByLabelText("Amount of USDC to pay"), { target: { value: "1000" } });
@@ -71,7 +71,7 @@ describe("one shared pool on the page", () => {
     readPool.mockRejectedValueOnce(new Error("The RPC is on chain 1, but the settings say chain 11155111."));
     const live = { rpcUrl: "http://rpc.invalid", chainId: 11155111, pool: "0x0", usdc: "0x0" };
     render(
-      <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={live}>
+      <PoolProvider mode="live" stocks={DEMO_STOCKS} live={live}>
         <PoolSection />
       </PoolProvider>,
     );

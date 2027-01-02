@@ -118,18 +118,18 @@ export function PriceChart({
     }
   }
 
-  const tone = stopped ? "text-tinta-lembut" : rising ? "text-naik" : "text-turun";
+  const tone = stopped ? "text-ink-soft" : rising ? "text-gain" : "text-loss";
   return (
     <div className={cn("min-w-0", className)}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-tinta-lembut" aria-live="polite">
+        <p className="text-[13px] text-ink-soft" aria-live="polite">
           {focus
             ? `Round #${focus.round.toString()} · ${usd.format(focus.price)} · ${time.format(focus.at * 1000)}`
             : points.length > 0
               ? `${points.length} ${points.length === 1 ? "round" : "rounds"} of the ${ticker} / USD feed`
               : `No ${ticker} rounds to draw yet`}
         </p>
-        <div role="radiogroup" aria-label="Chart range" className="inline-flex rounded-full border border-garis bg-kabut p-0.5">
+        <div role="radiogroup" aria-label="Chart range" className="inline-flex rounded-full border border-line bg-mist p-0.5">
           {CHART_RANGES.map((r) => (
             <button
               key={r.id}
@@ -142,8 +142,8 @@ export function PriceChart({
               }}
               className={cn(
                 "h-8 cursor-pointer rounded-full px-3 text-[13px] font-medium",
-                "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-lumut",
-                range === r.id ? "bg-permukaan text-tinta shadow-sm" : "text-tinta-lembut hover:text-tinta",
+                "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-moss",
+                range === r.id ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink",
               )}
             >
               {r.label}
@@ -155,7 +155,7 @@ export function PriceChart({
       <div ref={boxRef} className="relative mt-3">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className={cn("block h-auto w-full touch-pan-y rounded-[16px] outline-none focus-visible:ring-2 focus-visible:ring-lumut", tone)}
+          className={cn("block h-auto w-full touch-pan-y rounded-[16px] outline-none focus-visible:ring-2 focus-visible:ring-moss", tone)}
           role="img"
           aria-label={
             last
@@ -177,18 +177,18 @@ export function PriceChart({
           </defs>
           {ticks.map((t) => (
             <g key={t.y}>
-              <line x1={PAD.left} x2={W - PAD.right} y1={t.y} y2={t.y} className="stroke-garis" strokeDasharray="3 4" />
-              <text x={PAD.left - 8} y={t.y + 4} textAnchor="end" className="angka fill-tinta-lembut text-[12px]">
+              <line x1={PAD.left} x2={W - PAD.right} y1={t.y} y2={t.y} className="stroke-line" strokeDasharray="3 4" />
+              <text x={PAD.left - 8} y={t.y + 4} textAnchor="end" className="figure fill-ink-soft text-[12px]">
                 {usd.format(t.value)}
               </text>
             </g>
           ))}
           {inBrowser && points.length > 1 && (
             <>
-              <text x={PAD.left} y={H - 8} className="fill-tinta-lembut text-[12px]">
+              <text x={PAD.left} y={H - 8} className="fill-ink-soft text-[12px]">
                 {time.format(points[0].at * 1000)}
               </text>
-              <text x={W - PAD.right} y={H - 8} textAnchor="end" className="fill-tinta-lembut text-[12px]">
+              <text x={W - PAD.right} y={H - 8} textAnchor="end" className="fill-ink-soft text-[12px]">
                 {time.format(last!.at * 1000)}
               </text>
             </>
@@ -208,23 +208,23 @@ export function PriceChart({
           {last && !focus && <circle cx={last.x} cy={last.y} r={4} fill="currentColor" />}
           {focus && (
             <g aria-hidden="true">
-              <line x1={focus.x} x2={focus.x} y1={PAD.top} y2={H - PAD.bottom} className="stroke-tinta-lembut/50" />
-              <circle cx={focus.x} cy={focus.y} r={5} fill="currentColor" className="stroke-permukaan" strokeWidth={2} />
+              <line x1={focus.x} x2={focus.x} y1={PAD.top} y2={H - PAD.bottom} className="stroke-ink-soft/50" />
+              <circle cx={focus.x} cy={focus.y} r={5} fill="currentColor" className="stroke-surface" strokeWidth={2} />
             </g>
           )}
         </svg>
         {focus && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-2 rounded-[12px] whitespace-nowrap border border-garis bg-permukaan px-3 py-2 text-[12px] shadow-[0_10px_24px_-14px_rgb(14_43_39/0.5)]"
+            className="pointer-events-none absolute top-2 rounded-[12px] whitespace-nowrap border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_10px_24px_-14px_rgb(14_43_39/0.5)]"
             style={
               focus.x > W * 0.6
                 ? { right: `${((W - focus.x) / W) * 100 + 2}%` }
                 : { left: `${(focus.x / W) * 100 + 2}%` }
             }
           >
-            <p className="angka text-[14px] font-semibold text-tinta">{usd.format(focus.price)}</p>
-            <p className="text-tinta-lembut">
+            <p className="figure text-[14px] font-semibold text-ink">{usd.format(focus.price)}</p>
+            <p className="text-ink-soft">
               Round #{focus.round.toString()} · {time.format(focus.at * 1000)}
             </p>
           </div>
