@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
+import { hasReducedMotionListener, prefersReducedMotion } from "motion-dom";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { HistoryView } from "@/components/history-view";
 import { PoolProvider, usePool } from "@/components/pool-provider";
@@ -260,3 +261,22 @@ function FakeLiveWallet({ children }: { children: React.ReactNode }) {
     </WalletTestContext>
   );
 }
+
+describe("summary numbers", () => {
+  it("show the exact totals at once when the user asks for less motion", () => {
+    // motion reads the media query once and keeps it here; set it as a reduced-motion browser would.
+    hasReducedMotionListener.current = true;
+    prefersReducedMotion.current = true;
+    MotionGlobalConfig.skipAnimations = false;
+    try {
+      render(<DemoPage />);
+      const summary = screen.getByRole("region", { name: "Summary" });
+      const shown = [...summary.querySelectorAll('[aria-hidden="true"]')].map((el) => el.textContent);
+      expect(shown).toContain("2,123.05");
+      expect(shown).toContain("12.37");
+    } finally {
+      MotionGlobalConfig.skipAnimations = true;
+      prefersReducedMotion.current = false;
+    }
+  });
+});

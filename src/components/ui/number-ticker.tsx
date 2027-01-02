@@ -1,10 +1,12 @@
 "use client"
 // Source: Magic UI "Number Ticker" (MIT) https://magicui.design/docs/components/number-ticker
 // Text color changed from black/white to inherit the Balong palette. Accessibility fix: screen
-// readers get the final value at once, and the counting digits are hidden from them.
+// readers get the final value at once, and the counting digits are hidden from them. Balong
+// additions: the spring can be tuned per use (the default is Magic UI's, which takes several
+// seconds to creep the last cents), and with reduced motion the final value shows at once.
 
 import { useEffect, useRef, type ComponentPropsWithoutRef } from "react"
-import { useInView, useMotionValue, useSpring } from "motion/react"
+import { useInView, useMotionValue, useReducedMotion, useSpring } from "motion/react"
 
 import { cn } from "@/lib/utils"
 
@@ -19,6 +21,10 @@ interface NumberTickerProps extends ComponentPropsWithoutRef<"span"> {
   delay?: number
   /** The number of decimal places to show. */
   decimalPlaces?: number
+  /** Spring stiffness (Magic UI default 100). */
+  stiffness?: number
+  /** Spring damping (Magic UI default 60; about 2 x sqrt(stiffness) settles fastest without overshoot). */
+  damping?: number
 }
 
 function formatNumber(value: number, decimalPlaces: number) {
@@ -35,21 +41,29 @@ export function NumberTicker({
   delay = 0,
   className,
   decimalPlaces = 0,
+  stiffness = 100,
+  damping = 60,
   ...props
 }: NumberTickerProps) {
   const ref = useRef<HTMLSpanElement>(null)
   const initialValue = direction === "down" ? value : startValue
   const motionValue = useMotionValue(initialValue)
-  const springValue = useSpring(motionValue, {
-    damping: 60,
-    stiffness: 100,
-  })
+  const springValue = useSpring(motionValue, { damping, stiffness })
   const isInView = useInView(ref, { once: true, margin: "0px" })
+  const reduceMotion = useReducedMotion()
+
+  useEffect(() => {
+    // No counting when the user asked for less motion: show where it ends.
+    if (!reduceMotion) return
+    const end = direction === "down" ? startValue : value
+    springValue.jump(end)
+    if (ref.current) ref.current.textContent = formatNumber(end, decimalPlaces)
+  }, [reduceMotion, springValue, value, direction, startValue, decimalPlaces])
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
 
-    if (isInView) {
+    if (isInView && !reduceMotion) {
       timer = setTimeout(() => {
         motionValue.set(direction === "down" ? startValue : value)
       }, delay * 1000)
@@ -60,7 +74,7 @@ export function NumberTicker({
         clearTimeout(timer)
       }
     }
-  }, [motionValue, isInView, delay, value, direction, startValue])
+  }, [motionValue, isInView, reduceMotion, delay, value, direction, startValue])
 
   useEffect(
     () =>
