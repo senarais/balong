@@ -3,16 +3,13 @@
 // Feature 8: the swap page. One stock in focus (its price, chart and facts), the swap card beside
 // it, and every tradable token below to switch to. The choice lives in the address
 // (/swap?token=TSLAx&side=sell), so a link from the overview opens the right stock and side.
-// Sections and where their form comes from:
-// - Stock header: Magic UI "Number Ticker" (MIT) for the price, Kibo UI "Ticker" and "Status" (MIT).
-// - Price chart: shadcn/ui "Area Chart - Interactive" (MIT), see price-chart.tsx.
-// - Facts: Magic UI "Magic Card" (MIT) https://magicui.design/docs/components/magic-card
-// - Swap card: 21st.dev "Swap Ticket" form, as on the overview (feature 1).
-// - Market list: Kibo UI "Table" (MIT) https://www.kibo-ui.com/components/table (sortable column
-//   headers, a name cell with an avatar and a muted second line). Kibo's table needs TanStack Table
-//   and shadcn; Balong rebuilds the same form with a plain <table>, and stacked rows on phones.
+// Look: design-md/revolut/DESIGN.md from github.com/VoltAgent/awesome-design-md (MIT), as on the landing
+// page: a black band with the stock's colour panel holding the working swap card, a white band with the
+// chart and the facts, and a black band with the token list. No shadows and no gradients; pill buttons.
+// Pictures looked at (nothing copied): app.uniswap.org (the swap as the main object on the page) and
+// app.uniswap.org/explore (a row of figures split by thin lines, and a plain token table).
 import { ArrowDown, ArrowUp, ArrowUpDown, TriangleAlert } from "lucide-react";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePool } from "@/components/pool-provider";
 import { FRESHNESS_TEXT } from "@/components/price-board";
 import { PriceChart } from "@/components/price-chart";
@@ -20,8 +17,6 @@ import { useRegistry } from "@/components/registry-provider";
 import { STATE_TEXT } from "@/components/stock-directory";
 import { SwapCard } from "@/components/swap-card";
 import { TokenIcon } from "@/components/token-icon";
-import { Banner, BannerIcon, BannerTitle } from "@/components/ui/banner";
-import { MagicCard } from "@/components/ui/magic-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { Status, StatusIndicator, StatusLabel } from "@/components/ui/status";
 import { TickerPriceChange } from "@/components/ui/ticker";
@@ -30,6 +25,7 @@ import type { ModeName } from "@/lib/mode";
 import { valueInUsdc, type PoolToken } from "@/lib/pool";
 import { chainNow, changeOf, feedsFromPool, formatAge, formatSpan, freshness, toDollars, type FeedPrice } from "@/lib/prices";
 import { formatAmount } from "@/lib/quote";
+import { stockColor } from "@/lib/stock-colors";
 import { swapHref, type SwapPick } from "@/lib/swap-url";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -85,61 +81,98 @@ export function SwapWorkspace({
 
   const poolToken = token && state ? (state.tokens.find((t) => t.symbol === token.symbol) ?? null) : null;
   const feed = token ? (feeds.find((f) => f.tokens.includes(token.symbol)) ?? null) : null;
+  // One quick switch per stock that still has a tradable token.
+  const stockChoices = stocks
+    .map((s) => ({ stock: s, first: tokens.find((t) => t.ticker === s.ticker) ?? null }))
+    .filter((c): c is { stock: DemoStock; first: Token } => c.first !== null);
 
   return (
-    <div className="mx-auto max-w-[1120px] px-5 pt-10 pb-16 md:pt-14">
-      <h1 className="text-[30px] leading-tight font-semibold tracking-tight md:text-[36px]">Swap</h1>
-      <p className="mt-2 max-w-[60ch] text-[15px] text-ink-soft">
-        Pick a stock token, check its feed price, then swap it with USDC at that price. The pool takes a flat 0.3% fee.
-      </p>
-
-      {token === null ? (
-        <div className="mt-8">
-          <SwapCard stocks={stocks} mode={mode} />
-        </div>
-      ) : (
-        <div
-          className={cn(
-            "mt-8 grid gap-6",
-            "[grid-template-areas:'head'_'card'_'chart'_'facts']",
-            "lg:grid-cols-[minmax(0,1fr)_440px] lg:[grid-template-areas:'head_card'_'chart_card'_'facts_card']",
-          )}
-        >
-          <StockHeader token={token} feed={feed} clock={clock} />
-          <div ref={cardRef} className="scroll-mt-24 [grid-area:card] lg:sticky lg:top-24 lg:self-start">
-            <SwapCard stocks={stocks} mode={mode} pick={effective} onPick={(next) => choose(next)} />
-          </div>
-          <section aria-label={`${token.ticker} price chart`} className="min-w-0 rounded-[24px] border border-line bg-surface p-5 [grid-area:chart] md:p-6">
-            <h2 className="text-[17px] font-semibold">{token.ticker} price, round by round</h2>
-            {feed ? (
-              <PriceChart
-                key={feed.feed}
-                className="mt-3"
-                history={feed.history}
-                decimals={feed.decimals}
-                ticker={token.ticker}
-                stopped={!feed.usable}
-              />
-            ) : (
-              <p role="status" className="mt-3 text-[14px] text-ink-soft">
-                {shared?.pool.status === "error" ? "The pool could not be read, so there is no chart." : "Reading the price feed…"}
-              </p>
+    <div data-landing>
+      <section aria-label="Swap" className="bg-black text-white">
+        <div className="mx-auto max-w-[1240px] px-5 pt-10 pb-14 md:pt-14 md:pb-20">
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+            <div>
+              <p className="text-[15px] text-ink-soft">Swap</p>
+              <h1 className="heading-large mt-2">{token ? token.name : "Swap"}</h1>
+            </div>
+            {stockChoices.length > 1 && (
+              <div role="group" aria-label="Stock in focus" className="flex flex-wrap gap-2">
+                {stockChoices.map(({ stock, first }) => {
+                  const current = token?.ticker === stock.ticker;
+                  return (
+                    <button
+                      key={stock.ticker}
+                      type="button"
+                      aria-pressed={current}
+                      onClick={() => choose({ symbol: first.symbol, buying: pick.buying })}
+                      className={cn("btn btn-small focus-visible:outline-white", current ? "btn-solid" : "btn-outline")}
+                    >
+                      {stock.ticker}
+                    </button>
+                  );
+                })}
+              </div>
             )}
-          </section>
-          <Facts token={token} poolToken={poolToken} feed={feed} clock={clock} usdcDecimals={state?.usdcDecimals ?? 6} isDemo={mode !== "live"} />
+          </div>
+
+          {token === null ? (
+            <div className="light card-swap mt-10 text-ink">
+              <SwapCard stocks={stocks} mode={mode} />
+            </div>
+          ) : (
+            <div
+              className="stock-panel mt-8 grid gap-8 rounded-[20px] p-5 sm:p-8 md:mt-10 md:rounded-[28px] lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12 lg:p-12"
+              style={{ "--panel": stockColor(token.ticker) } as CSSProperties}
+            >
+              <StockHeader token={token} feed={feed} clock={clock} />
+              <div ref={cardRef} className="light card-swap scroll-mt-24 text-ink">
+                <SwapCard stocks={stocks} mode={mode} pick={effective} onPick={(next) => choose(next)} />
+              </div>
+            </div>
+          )}
         </div>
+      </section>
+
+      {token !== null && (
+        <section aria-label={`${token.ticker} price and facts`} className="light bg-white">
+          <div className="mx-auto max-w-[1240px] px-5 py-14 md:py-20">
+            <section aria-label={`${token.ticker} price chart`} className="min-w-0">
+              <h2 className="heading">{token.ticker} price, round by round</h2>
+              {feed ? (
+                <PriceChart
+                  key={feed.feed}
+                  flat
+                  className="mt-6"
+                  history={feed.history}
+                  decimals={feed.decimals}
+                  ticker={token.ticker}
+                  stopped={!feed.usable}
+                />
+              ) : (
+                <p role="status" className="copy mt-4 text-ink-soft">
+                  {shared?.pool.status === "error" ? "The pool could not be read, so there is no chart." : "Reading the price feed…"}
+                </p>
+              )}
+            </section>
+            <Facts token={token} poolToken={poolToken} feed={feed} clock={clock} usdcDecimals={state?.usdcDecimals ?? 6} isDemo={mode !== "live"} />
+          </div>
+        </section>
       )}
 
       {tokens.length > 0 && (
-        <MarketTable
-          tokens={tokens}
-          feeds={feeds}
-          poolTokens={state?.tokens ?? []}
-          usdcDecimals={state?.usdcDecimals ?? 6}
-          selected={token?.symbol ?? null}
-          buying={pick.buying}
-          onChoose={(next) => choose(next, true)}
-        />
+        <section aria-labelledby="market-title" className="bg-black text-white">
+          <div className="mx-auto max-w-[1240px] px-5 py-14 md:py-20">
+            <MarketTable
+              tokens={tokens}
+              feeds={feeds}
+              poolTokens={state?.tokens ?? []}
+              usdcDecimals={state?.usdcDecimals ?? 6}
+              selected={token?.symbol ?? null}
+              buying={pick.buying}
+              onChoose={(next) => choose(next, true)}
+            />
+          </div>
+        </section>
       )}
     </div>
   );
@@ -153,18 +186,23 @@ function StockHeader({ token, feed, clock }: { token: Token; feed: FeedPrice | n
   const label = fresh ? FRESHNESS_TEXT[fresh.state] : null;
   const stopped = fresh !== null && (fresh.state === "stale" || fresh.state === "unreadable");
   return (
-    <section aria-label={`${token.symbol} in focus`} className="min-w-0 [grid-area:head]">
+    <section aria-label={`${token.symbol} in focus`} className="flex min-w-0 flex-col justify-between gap-8 text-black">
       <div className="flex items-center gap-3">
-        <TokenIcon symbol={token.symbol} className="size-12 text-[14px]" />
+        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white">
+          <TokenIcon symbol={token.symbol} className="size-11 text-[13px]" />
+        </span>
         <div className="min-w-0">
-          <h2 className="text-[20px] font-semibold">{token.name}</h2>
-          <p className="text-[14px] text-ink-soft">
-            {token.symbol} · by {token.issuer}
-          </p>
+          <p className="heading-small">{token.symbol}</p>
+          <p className="text-[15px]">by {token.issuer}</p>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-2">
-        <p className={cn("figure text-[40px] leading-none font-semibold", stopped && "text-ink-soft line-through decoration-2")}>
+      <div>
+        <p
+          className={cn(
+            "figure figure-large text-[clamp(56px,8vw,112px)] leading-none tracking-[-0.05em]",
+            stopped && "line-through decoration-4",
+          )}
+        >
           {price === null ? (
             "–"
           ) : (
@@ -173,30 +211,34 @@ function StockHeader({ token, feed, clock }: { token: Token; feed: FeedPrice | n
             </>
           )}
         </p>
-        {change && (
-          <span className="pb-1 text-[14px]" title="Change across the feed's recent rounds">
-            <TickerPriceChange change={change.pct} />
-          </span>
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          {change && (
+            <span className="label-pill" title="Change across the feed's recent rounds">
+              {change.pct >= 0 ? "+" : "−"}
+              {Math.abs(change.pct).toFixed(2)}%
+            </span>
+          )}
+          {label && (
+            <span className="label-pill items-center gap-2">
+              <span aria-hidden="true" className={cn("size-2 rounded-full bg-black", stopped && "bg-transparent ring-2 ring-black")} />
+              {label.label}
+            </span>
+          )}
+        </div>
+        {stopped && feed && (
+          <p role="alert" className="mt-6 flex items-start gap-3 rounded-[16px] bg-black p-4 text-[15px] text-white">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+            <span>
+              {fresh?.state === "unreadable"
+                ? `No usable ${token.ticker} price, so ${feed.tokens.join(" and ")} can't be swapped.`
+                : `The ${token.ticker} price is older than ${formatSpan(feed.maxPriceAge)}, so swaps of ${feed.tokens.join(" and ")} are paused until the feed sends a new one.`}
+            </span>
+          </p>
         )}
-        {label && (
-          <span className="pb-0.5">
-            <Status tone={label.tone}>
-              <StatusIndicator />
-              <StatusLabel>{label.label}</StatusLabel>
-            </Status>
-          </span>
-        )}
+        <p className="mt-6 max-w-[44ch] text-[16px] leading-normal">
+          Swaps with USDC at the feed price. The pool takes a flat 0.3% fee, and you always see the least you can receive.
+        </p>
       </div>
-      {stopped && feed && (
-        <Banner tone="warn" className="mt-4" role="alert">
-          <BannerIcon icon={TriangleAlert} />
-          <BannerTitle>
-            {fresh?.state === "unreadable"
-              ? `No usable ${token.ticker} price, so ${feed.tokens.join(" and ")} can't be swapped.`
-              : `The ${token.ticker} price is older than ${formatSpan(feed.maxPriceAge)}, so swaps of ${feed.tokens.join(" and ")} are paused until the feed sends a new one.`}
-          </BannerTitle>
-        </Banner>
-      )}
     </section>
   );
 }
@@ -231,44 +273,43 @@ function Facts({
         : "")
     : "…";
   return (
-    <section aria-label={`${token.symbol} facts`} className="min-w-0 [grid-area:facts]">
-      <MagicCard className="rounded-[24px] p-5 md:p-6">
-        <h2 className="text-[17px] font-semibold">About {token.symbol}</h2>
-        <dl className="mt-4 grid gap-x-8 gap-y-3 text-[14px] sm:grid-cols-2">
-          <Fact term="Price feed" value={feed ? feed.description : "…"} />
-          <Fact term="Latest round" value={feed && feed.round > 0n ? `#${feed.round.toString()}` : "–"} />
-          <Fact term="Updated" value={fresh === null ? "…" : fresh.age === null ? "Never" : formatAge(fresh.age)} />
-          <Fact term="Swaps stop after" value={feed ? formatSpan(feed.maxPriceAge) : "…"} />
-          <Fact term="In the pool" value={held} />
-          <Fact
-            term={isDemo ? "Token contract (sample)" : "Token contract"}
-            value={poolToken ? <span title={poolToken.address}>{short(poolToken.address)}</span> : "…"}
-          />
-          <Fact term="Issuer" value={token.issuer} />
-          <Fact
-            term="Official list"
-            value={
-              state ? (
-                <Status tone={state.tone} title={state.help}>
-                  <StatusIndicator />
-                  <StatusLabel>{state.label}</StatusLabel>
-                </Status>
-              ) : (
-                "…"
-              )
-            }
-          />
-        </dl>
-      </MagicCard>
+    <section aria-label={`${token.symbol} facts`} className="mt-14 min-w-0 md:mt-20">
+      <h2 className="heading-small">About {token.symbol}</h2>
+      <dl className="mt-6 grid border-t border-line sm:grid-cols-2 lg:grid-cols-4">
+        <Fact term="Price feed" value={feed ? feed.description : "…"} />
+        <Fact term="Latest round" value={feed && feed.round > 0n ? `#${feed.round.toString()}` : "–"} />
+        <Fact term="Updated" value={fresh === null ? "…" : fresh.age === null ? "Never" : formatAge(fresh.age)} />
+        <Fact term="Swaps stop after" value={feed ? formatSpan(feed.maxPriceAge) : "…"} />
+        <Fact term="In the pool" value={held} />
+        <Fact
+          term={isDemo ? "Token contract (sample)" : "Token contract"}
+          value={poolToken ? <span title={poolToken.address}>{short(poolToken.address)}</span> : "…"}
+        />
+        <Fact term="Issuer" value={token.issuer} />
+        <Fact
+          term="Official list"
+          value={
+            state ? (
+              <Status tone={state.tone} title={state.help}>
+                <StatusIndicator />
+                <StatusLabel>{state.label}</StatusLabel>
+              </Status>
+            ) : (
+              "…"
+            )
+          }
+        />
+      </dl>
     </section>
   );
 }
 
+// One figure of the strip: a thin line under every cell, and between cells on wide screens.
 function Fact({ term, value }: { term: string; value: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-line/70 pb-2">
-      <dt className="text-ink-soft">{term}</dt>
-      <dd className="figure text-right font-medium">{value}</dd>
+    <div className="min-w-0 border-b border-line py-5 sm:pr-6 sm:[&:nth-child(2n)]:border-l sm:[&:nth-child(2n)]:pl-6 lg:[&:not(:nth-child(4n+1))]:border-l lg:[&:not(:nth-child(4n+1))]:pl-6 lg:[&:nth-child(4n+1)]:pl-0">
+      <dt className="text-[14px] text-ink-soft">{term}</dt>
+      <dd className="figure mt-1.5 text-[18px] font-medium break-words">{value}</dd>
     </div>
   );
 }
@@ -334,22 +375,24 @@ function MarketTable({
   const ariaSort = (key: SortKey) => (sort?.key === key ? (sort.desc ? "descending" : "ascending") : "none");
 
   return (
-    <section aria-labelledby="market-title" className="mt-14">
-      <h2 id="market-title" className="text-[22px] font-semibold tracking-tight">
-        Every tradable token
-      </h2>
-      <p className="mt-1 text-[14px] text-ink-soft">Each issuer&apos;s token of a stock trades at that stock&apos;s one feed price.</p>
+    <>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-end">
+        <h2 id="market-title" className="heading">
+          Every tradable token
+        </h2>
+        <p className="copy text-ink-soft">Each issuer&apos;s token of a stock trades at that stock&apos;s one feed price.</p>
+      </div>
 
-      <div className="mt-5 hidden overflow-hidden rounded-[24px] border border-line bg-surface md:block">
-        <table className="w-full text-left text-[14px]">
+      <div className="mt-10 hidden md:block">
+        <table className="w-full text-left text-[15px]">
           <caption className="sr-only">Tradable tokens with price, change and amount in the pool</caption>
-          <thead className="border-b border-line bg-mist/60 text-[13px] text-ink-soft">
+          <thead className="border-b border-line text-[14px] text-ink-soft">
             <tr>
               <SortHead label="Token" k="name" sort={sort} ariaSort={ariaSort("name")} onToggle={toggle} />
               <SortHead label="Price" k="price" sort={sort} ariaSort={ariaSort("price")} onToggle={toggle} right />
               <SortHead label="Change" k="change" sort={sort} ariaSort={ariaSort("change")} onToggle={toggle} right />
               <SortHead label="In the pool" k="held" sort={sort} ariaSort={ariaSort("held")} onToggle={toggle} right />
-              <th scope="col" className="px-4 py-3 text-right font-medium">
+              <th scope="col" className="py-3 pl-4 text-right font-medium">
                 <span className="sr-only">Swap</span>
               </th>
             </tr>
@@ -358,19 +401,21 @@ function MarketTable({
             {rows.map((r) => {
               const on = r.token.symbol === selected;
               return (
-                <tr key={r.token.symbol} className={cn("border-b border-line/70 last:border-0", on && "bg-foam/45")}>
-                  <td className="px-4 py-3">
+                <tr key={r.token.symbol} className={cn("border-b border-line", on && "bg-white/[0.06]")}>
+                  <td className="py-4 pr-4 pl-3">
                     <NameCell token={r.token} on={on} />
                   </td>
-                  <td className={cn("figure px-4 py-3 text-right font-medium", !r.usable && "text-ink-soft line-through")}>
+                  <td className={cn("figure px-4 py-4 text-right text-[17px] font-medium", !r.usable && "text-ink-soft line-through")}>
                     {r.price === null ? "–" : usd.format(r.price)}
                   </td>
-                  <td className="px-4 py-3 text-right text-[13px]">{r.change === null ? "–" : <TickerPriceChange change={r.change} className="justify-end" />}</td>
-                  <td className="figure px-4 py-3 text-right text-ink-soft">
-                    {r.heldText}
-                    {r.held !== null && <span className="ml-1 text-[12px]">({usd.format(r.held)})</span>}
+                  <td className="px-4 py-4 text-right text-[14px]">
+                    {r.change === null ? "–" : <TickerPriceChange change={r.change} className="justify-end" />}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="figure px-4 py-4 text-right text-ink-soft">
+                    {r.heldText}
+                    {r.held !== null && <span className="ml-1 text-[13px]">({usd.format(r.held)})</span>}
+                  </td>
+                  <td className="py-4 pr-3 pl-4">
                     <RowActions symbol={r.token.symbol} on={on} buying={buying} onChoose={onChoose} />
                   </td>
                 </tr>
@@ -380,15 +425,15 @@ function MarketTable({
         </table>
       </div>
 
-      <ul className="mt-5 space-y-3 md:hidden" aria-label="Tradable tokens">
+      <ul className="mt-8 border-t border-line md:hidden" aria-label="Tradable tokens">
         {rows.map((r) => {
           const on = r.token.symbol === selected;
           return (
-            <li key={r.token.symbol} className={cn("rounded-[20px] border border-line bg-surface p-4", on && "border-moss/50 bg-foam/30")}>
+            <li key={r.token.symbol} className={cn("border-b border-line px-1 py-5", on && "bg-white/[0.06] px-3")}>
               <div className="flex items-start justify-between gap-3">
                 <NameCell token={r.token} on={on} />
                 <div className="text-right">
-                  <p className={cn("figure font-semibold", !r.usable && "text-ink-soft line-through")}>
+                  <p className={cn("figure text-[17px] font-medium", !r.usable && "text-ink-soft line-through")}>
                     {r.price === null ? "–" : usd.format(r.price)}
                   </p>
                   {r.change !== null && (
@@ -398,16 +443,16 @@ function MarketTable({
                   )}
                 </div>
               </div>
-              <p className="figure mt-2 text-[13px] text-ink-soft">
+              <p className="figure mt-3 text-[14px] text-ink-soft">
                 In the pool: {r.heldText} {r.token.symbol}
                 {r.held !== null && ` (${usd.format(r.held)})`}
               </p>
-              <RowActions symbol={r.token.symbol} on={on} buying={buying} onChoose={onChoose} className="mt-3 justify-start" />
+              <RowActions symbol={r.token.symbol} on={on} buying={buying} onChoose={onChoose} className="mt-4 justify-start" />
             </li>
           );
         })}
       </ul>
-    </section>
+    </>
   );
 }
 
@@ -428,11 +473,11 @@ function SortHead({
 }) {
   const Icon = sort?.key !== k ? ArrowUpDown : sort.desc ? ArrowDown : ArrowUp;
   return (
-    <th scope="col" aria-sort={ariaSort} className={cn("px-4 py-2 font-medium", right && "text-right")}>
+    <th scope="col" aria-sort={ariaSort} className={cn("px-4 py-2 font-medium first:pl-3", right && "text-right")}>
       <button
         type="button"
         onClick={() => onToggle(k)}
-        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[10px] px-2 -mx-2 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-moss"
+        className="-mx-2 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 hover:bg-white/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-white"
       >
         {label}
         <Icon className="size-3.5" aria-hidden="true" />
@@ -444,13 +489,22 @@ function SortHead({
 function NameCell({ token, on }: { token: Token; on: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <TokenIcon symbol={token.symbol} className="size-9" />
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white">
+        <TokenIcon symbol={token.symbol} className="size-9" />
+      </span>
       <div>
-        <p className="font-medium">
+        <p className="flex flex-wrap items-center gap-2 text-[16px] font-medium">
           {token.symbol}
-          {on && <span className="ml-2 rounded-full bg-moss px-2 py-0.5 text-[11px] font-medium text-white">Selected</span>}
+          {on && (
+            <span
+              className="rounded-full px-2.5 py-0.5 text-[12px] font-medium text-black"
+              style={{ background: stockColor(token.ticker) }}
+            >
+              Selected
+            </span>
+          )}
         </p>
-        <p className="text-[13px] text-ink-soft">
+        <p className="text-[14px] text-ink-soft">
           {token.name} · {token.issuer}
         </p>
       </div>
@@ -471,8 +525,7 @@ function RowActions({
   onChoose: (next: SwapPick) => void;
   className?: string;
 }) {
-  const base =
-    "h-9 cursor-pointer rounded-[12px] px-3.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss";
+  const base = "btn btn-small min-w-[76px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
   return (
     <div className={cn("flex justify-end gap-2", className)}>
       <button
@@ -480,7 +533,7 @@ function RowActions({
         aria-label={`Buy ${symbol}`}
         aria-pressed={on && buying}
         onClick={() => onChoose({ symbol, buying: true })}
-        className={cn(base, on && buying ? "bg-moss text-white" : "border border-line bg-surface hover:border-moss/60")}
+        className={cn(base, on && buying ? "btn-solid" : "btn-outline")}
       >
         Buy
       </button>
@@ -489,7 +542,7 @@ function RowActions({
         aria-label={`Sell ${symbol}`}
         aria-pressed={on && !buying}
         onClick={() => onChoose({ symbol, buying: false })}
-        className={cn(base, on && !buying ? "bg-koi text-deep" : "border border-line bg-surface hover:border-koi/70")}
+        className={cn(base, on && !buying ? "btn-solid" : "btn-outline")}
       >
         Sell
       </button>

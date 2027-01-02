@@ -1,7 +1,7 @@
-/* Landing page only. Follows design-md/revolut/DESIGN.md from github.com/VoltAgent/awesome-design-md (MIT):
+/* Landing and swap pages. Follows design-md/revolut/DESIGN.md from github.com/VoltAgent/awesome-design-md (MIT):
    full black bands against full white ones, no shadows, no gradients, pill buttons, and colour only inside
    the product (here: one colour per stock). Everything is scoped with :has([data-landing]), because a page's
-   CSS stays loaded after moving to another page; /swap and /history keep their own look. */
+   CSS stays loaded after moving to another page; pages without data-landing keep their own look. */
 @import "@fontsource-variable/inter/opsz.css";
 
 @property --panel {
