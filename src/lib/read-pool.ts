@@ -34,6 +34,7 @@ export async function readPool(settings: LiveSettings, known: DemoStock[]): Prom
       const symbol = symbols[n];
       const stock = known.find((s) => s.tokens.some((t) => t.symbol === symbol));
       return {
+        address: getAddress(item.token),
         symbol,
         ticker: stock?.ticker ?? symbol,
         issuer: stock?.tokens.find((t) => t.symbol === symbol)?.issuer ?? "Unknown issuer",

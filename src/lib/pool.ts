@@ -1,9 +1,12 @@
 // The shared pool (feature 2): one USDC reserve that every stock token trades against.
 // Same numbers as BalongPool.poolSnapshot(), so demo mode and live mode show the pool the same way.
 import type { DemoStock } from "@/lib/demo-data";
+import { demoAddress } from "@/lib/registry";
 import { FEED_DECIMALS, STOCK_DECIMALS, USDC_DECIMALS, priceToFeed } from "@/lib/quote";
 
 export type PoolToken = {
+  /** Token contract address (checksummed). Demo mode uses made-up addresses from demoAddress(). */
+  address: string;
   symbol: string;
   ticker: string;
   issuer: string;
@@ -115,6 +118,7 @@ export function demoPool(stocks: DemoStock[]): PoolState {
     usdcDecimals: USDC_DECIMALS,
     tokens: stocks.flatMap((s) =>
       s.tokens.map((t) => ({
+        address: demoAddress(t.symbol),
         symbol: t.symbol,
         ticker: s.ticker,
         issuer: t.issuer,
