@@ -35,8 +35,23 @@ what was taken from each are recorded below as each page lands.
 - References, looked at only: app.uniswap.org/explore/transactions (one plain row per trade) and
   app.uniswap.org/explore (the row of figures).
 
-The sections after this one describe the original (pre-redesign) system, which the shared parts
-(menu, wallet window, footer) still use until their redesign.
+### Shared parts: menu, wallet window, footer, 404 (Jan 3, 2027)
+
+- The landing styles now reach the whole screen on every page that uses them (scoped to
+  `body:has([data-landing])`), so the header, footer and wallet window match each page's bands.
+- Menu: a solid bar with a thin line under it, plain text links, and the current page on a filled pill
+  that slides between links (no glow, no shadow). Phones keep the pill of links at the bottom, flat.
+- Network chip and wallet button are 40px pills; the connected wallet shows a flat colored dot and a
+  flat menu with a thin border and pill rows.
+- Wallet window: a flat white card with no shadow, a bold tight title, a round close button, and each
+  wallet as a grey pill row with a round icon (MetaMask's own fox for MetaMask).
+- Footer: the logo, the page links plus the source code, then the fine print under a thin line.
+- 404 page: a black band with a large heading and two pill buttons, instead of the framework default.
+- References, looked at only: app.uniswap.org (its top bar and its "Connect a wallet" window, a short
+  list of wallet rows) and the footer of app.uniswap.org (a short row of links over small print).
+
+The sections after this one describe the original (pre-redesign) system. Only the `/mode` redirect and
+pages without `data-landing` would still show it; every page a visitor reaches now uses the new look.
 
 ## Big idea (original)
 "Balong" means fish pond in Sundanese. The product is one shared liquidity pool where many tokenized

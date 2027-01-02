@@ -4,22 +4,21 @@
 // connect dialog. Connected: an account chip with a small menu (copy address, switch network,
 // disconnect). The chip and its menu follow the form of GizmoLab UI "Chain Selector"
 // (https://ui.gizmolab.io/components/chain-selector), like the chain chip next to it; its license
-// is unclear, so only the shape is followed and the code is our own.
+// is unclear, so only the shape is followed and the code is our own. Look: design-md/revolut/DESIGN.md
+// (awesome-design-md, MIT): pill buttons, a flat menu with a thin border and no shadow.
 import { Check, ChevronDown, Copy, LogOut, Repeat } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useWallet } from "@/components/wallet-provider";
 import { shortAddress } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 
-/** A small colored dot made from the address, so two accounts look different at a glance. */
+/** A small flat dot in a colour made from the address, so two accounts look different at a glance. */
 function AddressDot({ address }: { address: string }) {
   const hue = parseInt(address.slice(2, 8), 16) % 360;
   return (
-    <span
-      aria-hidden="true"
-      className="size-6 shrink-0 rounded-full"
-      style={{ background: `conic-gradient(from ${hue}deg, hsl(${hue} 55% 42%), hsl(${(hue + 120) % 360} 60% 70%), hsl(${hue} 55% 42%))` }}
-    />
+    <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full" style={{ background: `hsl(${hue} 62% 52%)` }}>
+      <span className="size-2 rounded-full bg-white" />
+    </span>
   );
 }
 
@@ -53,7 +52,7 @@ export function WalletButton() {
         type="button"
         onClick={wallet.openPicker}
         disabled={wallet.status === "connecting"}
-        className="h-9 cursor-pointer rounded-full bg-moss px-4 text-[14px] font-semibold text-white transition hover:bg-moss-dark disabled:cursor-wait disabled:opacity-70"
+        className="h-10 cursor-pointer rounded-full bg-moss px-[18px] text-[14px] font-semibold text-white transition hover:bg-moss-dark disabled:cursor-wait disabled:opacity-70"
       >
         {wallet.status === "connecting" ? "Connecting…" : "Connect wallet"}
       </button>
@@ -70,8 +69,8 @@ export function WalletButton() {
         aria-label={`Wallet ${shortAddress(address)}${wallet.wrongChain ? ", wrong network" : ""}`}
         onClick={() => setMenu((m) => !m)}
         className={cn(
-          "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border pr-2.5 pl-1.5 text-[13px] font-medium transition",
-          wallet.wrongChain ? "border-koi bg-koi-light text-koi-dark" : "border-line bg-surface hover:border-moss/60",
+          "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border pr-3 pl-2 text-[14px] font-medium transition",
+          wallet.wrongChain ? "border-koi bg-koi-light text-koi-dark" : "border-line hover:border-ink",
         )}
       >
         <AddressDot address={address} />
@@ -82,7 +81,7 @@ export function WalletButton() {
         <div
           role="menu"
           aria-label="Wallet"
-          className="absolute right-0 z-40 mt-2 w-[260px] rounded-[16px] border border-line bg-surface p-2 shadow-[0_16px_40px_-16px_rgb(14_43_39/0.35)]"
+          className="light absolute right-0 z-40 mt-2 w-[280px] rounded-[20px] border border-line bg-surface p-2 text-ink"
         >
           <div className="px-2 pt-1 pb-2">
             <p className="text-[12px] text-ink-soft">
@@ -134,7 +133,7 @@ function MenuItem({ onClick, icon, children }: { onClick: () => void; icon: Reac
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2 py-2 text-left text-[14px] hover:bg-mist"
+      className="flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3 py-2.5 text-left text-[15px] hover:bg-mist"
     >
       <span className="text-ink-soft">{icon}</span>
       {children}
