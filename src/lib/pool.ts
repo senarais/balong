@@ -2,6 +2,7 @@
 // Same numbers as BalongPool.poolSnapshot(), so demo mode and live mode show the pool the same way.
 import type { DemoStock } from "@/lib/demo-data";
 import { demoAddress } from "@/lib/registry";
+import { DEMO_MAX_PRICE_AGE, demoHistory, type FeedMeta } from "@/lib/prices";
 import { FEED_DECIMALS, STOCK_DECIMALS, USDC_DECIMALS, priceToFeed } from "@/lib/quote";
 
 export type PoolToken = {
@@ -20,6 +21,13 @@ export type PoolToken = {
   listed: boolean;
   tokenDecimals: number;
   feedDecimals: number;
+  /** How old the feed's price may be before the pool stops swapping this token (seconds). */
+  maxPriceAge: number;
+  /** The feed's latest round as read, even when it is too old to swap on (all 0 when unreadable). */
+  round: bigint;
+  answer: bigint;
+  /** Unix seconds. */
+  updatedAt: number;
 };
 
 export type PoolState = {
@@ -28,6 +36,14 @@ export type PoolState = {
   feesUsdc: bigint;
   usdcDecimals: number;
   tokens: PoolToken[];
+  /** Per feed (lowercase address): its description and recent rounds (feature 5). */
+  feeds?: Record<string, FeedMeta>;
+  /**
+   * Live only: the chain's own time at the read (latest block) and the browser's time then. Ages are
+   * counted on the chain's clock, like the pool does, so a computer clock that is off can't show a
+   * price as fresh that the pool already refuses (or the other way round).
+   */
+  clock?: { chainTime: number; readAt: number };
 };
 
 export type PoolRow = PoolToken & {
@@ -113,25 +129,44 @@ export const DEMO_RESERVES: Record<string, number> = {
 };
 export const DEMO_USDC_RESERVE = 250_000;
 
-export function demoPool(stocks: DemoStock[]): PoolState {
+/**
+ * Demo pool. Each stock has a sample feed whose latest round is the stock's demo price at `now`,
+ * with made-up earlier rounds for the price chart (feature 5).
+ */
+export function demoPool(stocks: DemoStock[], now = Math.floor(Date.now() / 1000)): PoolState {
+  const feeds: Record<string, FeedMeta> = {};
+  for (const s of stocks) {
+    feeds[demoAddress(`feed:${s.ticker}`).toLowerCase()] = {
+      description: `${s.ticker} / USD (sample)`,
+      history: demoHistory(s.ticker, priceToFeed(s.price), FEED_DECIMALS, now),
+    };
+  }
   return {
     usdcReserve: BigInt(DEMO_USDC_RESERVE) * pow10(USDC_DECIMALS),
     feesUsdc: 0n,
     usdcDecimals: USDC_DECIMALS,
-    tokens: stocks.flatMap((s) =>
-      s.tokens.map((t) => ({
+    feeds,
+    tokens: stocks.flatMap((s) => {
+      const feed = demoAddress(`feed:${s.ticker}`);
+      const history = feeds[feed.toLowerCase()].history;
+      const latest = history[history.length - 1];
+      return s.tokens.map((t) => ({
         address: demoAddress(t.symbol),
         symbol: t.symbol,
         ticker: s.ticker,
         issuer: t.issuer,
-        feed: demoAddress(`feed:${s.ticker}`),
+        feed,
         reserve: BigInt(DEMO_RESERVES[t.symbol] ?? 0) * pow10(STOCK_DECIMALS),
-        price: priceToFeed(s.price),
+        price: latest.price,
         priceOk: true,
         listed: true,
         tokenDecimals: STOCK_DECIMALS,
         feedDecimals: FEED_DECIMALS,
-      })),
-    ),
+        maxPriceAge: DEMO_MAX_PRICE_AGE,
+        round: latest.round,
+        answer: latest.price,
+        updatedAt: latest.at,
+      }));
+    }),
   };
 }

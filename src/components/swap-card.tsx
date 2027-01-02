@@ -15,6 +15,7 @@ import { TokenIcon } from "@/components/token-icon";
 import type { DemoStock } from "@/lib/demo-data";
 import type { ModeName } from "@/lib/mode";
 import { availableOut } from "@/lib/pool";
+import { chainNow, feedsFromPool, formatAge, freshness, toDollars } from "@/lib/prices";
 import {
   STOCK_DECIMALS,
   USDC_DECIMALS,
@@ -25,6 +26,7 @@ import {
   quoteStockToUsdc,
   quoteUsdcToStock,
 } from "@/lib/quote";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
 const SLIPPAGE_BPS = 50n; // 0.5%
@@ -79,6 +81,7 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const shared = usePool();
   const poolState = shared?.pool.status === "ready" ? shared.pool.state : null;
+  const now = useNow();
 
   const token = tokens.find((t) => t.symbol === symbol) ?? tokens[0];
   // Feature 4: one stock, many issuers. The stock is picked first, then one of its issuers' tokens.
@@ -98,13 +101,24 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
   const inDecimals = buying ? USDC_DECIMALS : STOCK_DECIMALS;
   const outDecimals = buying ? STOCK_DECIMALS : USDC_DECIMALS;
 
+  // Feature 5: the price is the feed's latest price as the pool reads it. Without a pool (tests,
+  // nothing to read yet) it falls back to the stock's sample price.
+  const poolToken = poolState?.tokens.find((t) => t.symbol === token.symbol) ?? null;
+  const price = poolToken ? (poolToken.listed && poolToken.priceOk ? poolToken.price : 0n) : token.price;
+  const feed = poolToken && poolState ? feedsFromPool(poolState, []).find((f) => f.tokens.includes(token.symbol)) : null;
+  const fresh = poolToken && now !== null ? freshness(poolToken.updatedAt, poolToken.answer, poolToken.maxPriceAge, poolState ? chainNow(poolState, now) : now) : null;
+  const priceStopped = poolToken !== null && price === 0n;
+
   const amountIn = parseAmount(amountText, inDecimals);
-  const quote = amountIn ? (buying ? quoteUsdcToStock(amountIn, token.price) : quoteStockToUsdc(amountIn, token.price)) : null;
+  const quote = amountIn && price > 0n ? (buying ? quoteUsdcToStock(amountIn, price) : quoteStockToUsdc(amountIn, price)) : null;
   const balanceIn = balances[inSymbol] ?? 0n;
   const isDemo = mode === "contoh";
 
   let problem: string | null = null;
-  if (!isDemo) problem = "Wallet connection comes next";
+  // A stopped price comes first, also in live mode: it is the pool's own reason to refuse.
+  if (priceStopped)
+    problem = poolToken?.listed === false ? `${token.symbol} is paused in the pool` : `${token.ticker} price too old, swaps paused`;
+  else if (!isDemo) problem = "Wallet connection comes next";
   else if (amountText !== "" && amountIn === null) problem = "Enter a valid amount";
   else if (!amountIn) problem = "Enter an amount";
   else if (amountIn > balanceIn) problem = `Not enough ${inSymbol}`;
@@ -141,7 +155,13 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
     }, 1200);
   }
 
-  const priceText = `1 ${token.symbol} = ${usd.format(Number(token.price) / 1e8)}`;
+  const priceText = price > 0n ? `1 ${token.symbol} = ${usd.format(toDollars(price, poolToken?.feedDecimals ?? 8))}` : "No usable price";
+  const updatedText =
+    fresh === null
+      ? null
+      : fresh.age === null
+        ? "Never"
+        : `${formatAge(fresh.age)}${fresh.state === "stale" ? ", too old" : ""}`;
 
   return (
     <div className="relative w-full max-w-[440px] overflow-hidden rounded-[24px] border border-garis bg-permukaan p-3 shadow-[0_12px_40px_-12px_rgb(14_43_39/0.18)]">
@@ -207,6 +227,13 @@ function SwapCardBody({ tokens, mode }: { tokens: Token[]; mode: ModeName }) {
 
       <dl className="space-y-2 px-2 text-[13px]">
         <Row term="Price" value={priceText} />
+        {poolToken && (
+          <Row
+            term="Price source"
+            value={`${feed?.description ?? `${token.ticker} / USD`}${updatedText ? ` · ${updatedText}` : ""}`}
+            tone={fresh?.state === "stale" || fresh?.state === "unreadable" ? "bad" : fresh?.state === "aging" ? "warn" : undefined}
+          />
+        )}
         <Row term="Issuer" value={token.issuer} />
         <Row term="Pool fee (0.3%)" value={quote ? `${formatAmount(quote.feeUsdc, USDC_DECIMALS, 4)} USDC` : "0 USDC"} />
         <Row
@@ -375,11 +402,13 @@ function IssuerPicker({
   );
 }
 
-function Row({ term, value }: { term: string; value: string }) {
+function Row({ term, value, tone }: { term: string; value: string; tone?: "warn" | "bad" }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-tinta-lembut">{term}</dt>
-      <dd className="angka text-right font-medium">{value}</dd>
+      <dt className="shrink-0 text-tinta-lembut">{term}</dt>
+      <dd className={cn("angka text-right font-medium", tone === "warn" && "text-koi-tua", tone === "bad" && "text-turun")}>
+        {value}
+      </dd>
     </div>
   );
 }
