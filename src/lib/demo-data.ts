@@ -1,4 +1,4 @@
-// Sample data for demo mode ("mode contoh"). Prices are made up for the demo
+// Sample data for demo mode. Prices are made up for the demo
 // and are NOT market prices.
 export type DemoStock = {
   ticker: string;

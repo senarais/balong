@@ -38,7 +38,7 @@ describe("add and withdraw liquidity (demo mode)", () => {
   it("adds USDC, books it into the pool card and gives pool shares", async () => {
     vi.useFakeTimers();
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
         <PoolSection />
         <LiquiditySection />
       </PoolProvider>,
@@ -61,8 +61,8 @@ describe("add and withdraw liquidity (demo mode)", () => {
   it("shares one sample wallet with the swap card, so a bought stock can be added", async () => {
     vi.useFakeTimers();
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
-        <SwapCard stocks={DEMO_STOCKS} mode="contoh" />
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
+        <SwapCard stocks={DEMO_STOCKS} mode="demo" />
         <LiquiditySection />
       </PoolProvider>,
     );
@@ -84,7 +84,7 @@ describe("add and withdraw liquidity (demo mode)", () => {
     vi.useFakeTimers();
     const state = demoPool(DEMO_STOCKS);
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null} demoState={state}>
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null} demoState={state}>
         <LiquiditySection />
       </PoolProvider>,
     );
@@ -107,7 +107,7 @@ describe("add and withdraw liquidity (demo mode)", () => {
     const state = demoPool(DEMO_STOCKS);
     state.tokens[2] = { ...state.tokens[2], priceOk: false, price: 0n };
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null} demoState={state}>
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null} demoState={state}>
         <LiquiditySection />
       </PoolProvider>,
     );
@@ -121,7 +121,7 @@ describe("add and withdraw liquidity (demo mode)", () => {
     readPool.mockResolvedValueOnce(state);
     const live = { rpcUrl: "http://rpc.invalid", chainId: 31337, pool: "0x0", usdc: "0x0" };
     render(
-      <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={live}>
+      <PoolProvider mode="live" stocks={DEMO_STOCKS} live={live}>
         <LiquiditySection />
       </PoolProvider>,
     );

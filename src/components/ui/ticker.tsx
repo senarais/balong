@@ -36,14 +36,14 @@ export function TickerSymbol({ symbol, className }: { symbol: string; className?
 }
 
 export function TickerPrice({ price, className }: { price: number; className?: string }) {
-  return <span className={cn("angka text-tinta-lembut", className)}>{usd.format(price)}</span>;
+  return <span className={cn("figure text-ink-soft", className)}>{usd.format(price)}</span>;
 }
 
 export function TickerPriceChange({ change, className }: { change: number; className?: string }) {
   const up = change >= 0;
   return (
     <span
-      className={cn("angka flex items-center gap-0.5", up ? "text-naik" : "text-turun", className)}
+      className={cn("figure flex items-center gap-0.5", up ? "text-gain" : "text-loss", className)}
     >
       <svg
         aria-hidden="true"

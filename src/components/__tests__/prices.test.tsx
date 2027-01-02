@@ -40,7 +40,7 @@ describe("latest prices, demo mode", () => {
   it("shows each stock's sample feed with its age limit and the tokens using it", async () => {
     vi.useFakeTimers();
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
         <PriceBoard stocks={DEMO_STOCKS} />
       </PoolProvider>,
     );
@@ -61,7 +61,7 @@ describe("latest prices, demo mode", () => {
   it("moves to a new round on the button, for every token of that stock", async () => {
     vi.useFakeTimers();
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
         <PriceBoard stocks={DEMO_STOCKS} />
       </PoolProvider>,
     );
@@ -76,7 +76,7 @@ describe("latest prices, demo mode", () => {
   it("adds a round by itself when it ticks, and stops when paused", async () => {
     vi.useFakeTimers();
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null} demoTickMs={10_000}>
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null} demoTickMs={10_000}>
         <PriceBoard stocks={DEMO_STOCKS} />
       </PoolProvider>,
     );
@@ -97,8 +97,8 @@ describe("latest prices, demo mode", () => {
   it("an old price pauses the swap until a new round comes", async () => {
     vi.useFakeTimers();
     render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
-        <SwapCard stocks={DEMO_STOCKS} mode="contoh" />
+      <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
+        <SwapCard stocks={DEMO_STOCKS} mode="demo" />
         <PriceBoard stocks={DEMO_STOCKS} />
       </PoolProvider>,
     );
@@ -141,7 +141,7 @@ describe("latest prices, live mode", () => {
     pool.tokens = pool.tokens.map((t) => ({ ...t, round: 2n, answer: priceToFeed(182.4) }));
     readPool.mockResolvedValue(pool);
     render(
-      <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={LIVE}>
+      <PoolProvider mode="live" stocks={DEMO_STOCKS} live={LIVE}>
         <PriceBoard stocks={DEMO_STOCKS} />
       </PoolProvider>,
     );
@@ -160,7 +160,7 @@ describe("latest prices, live mode", () => {
     vi.useFakeTimers();
     readPool.mockResolvedValueOnce(demoPool(DEMO_STOCKS)).mockRejectedValueOnce(new Error("RPC timed out"));
     render(
-      <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={LIVE}>
+      <PoolProvider mode="live" stocks={DEMO_STOCKS} live={LIVE}>
         <PriceBoard stocks={DEMO_STOCKS} />
       </PoolProvider>,
     );

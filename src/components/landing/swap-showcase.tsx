@@ -27,20 +27,20 @@ export function SwapShowcase({ stocks, mode }: { stocks: DemoStock[]; mode: Mode
   const [start] = useState(stock.price);
 
   return (
-    <section id="swap" aria-labelledby="swap-title" className="terang bg-white">
+    <section id="swap" aria-labelledby="swap-title" className="light bg-white">
       <div className="mx-auto max-w-[1240px] px-5 py-16 md:py-22">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-end">
-          <h2 id="swap-title" className="judul-besar max-w-[11ch]">
+          <h2 id="swap-title" className="heading-large max-w-[11ch]">
             Swap at the feed price
           </h2>
-          <p className="teks text-tinta-lembut">
+          <p className="copy text-ink-soft">
             The pool reads each stock&apos;s price from its feed and swaps at that price. A flat 0.3% fee is taken in
             USDC and stays in the pool.
           </p>
         </div>
 
         <div
-          className="panel-saham mt-10 grid gap-10 rounded-[20px] p-5 sm:p-8 md:mt-14 md:rounded-[28px] lg:grid-cols-[minmax(0,1fr)_440px] lg:p-12"
+          className="stock-panel mt-10 grid gap-10 rounded-[20px] p-5 sm:p-8 md:mt-14 md:rounded-[28px] lg:grid-cols-[minmax(0,1fr)_440px] lg:p-12"
           style={{ "--panel": stockColor(stock.ticker) } as React.CSSProperties}
         >
           <div className="flex flex-col justify-between gap-10">
@@ -54,8 +54,8 @@ export function SwapShowcase({ stocks, mode }: { stocks: DemoStock[]; mode: Mode
                     aria-pressed={current}
                     onClick={() => setPick({ symbol: s.tokens[0].symbol, buying: pick.buying })}
                     className={cn(
-                      "tombol tombol-kecil focus-visible:outline-black",
-                      current ? "bg-black text-white" : "tombol-garis text-black",
+                      "btn btn-small focus-visible:outline-black",
+                      current ? "bg-black text-white" : "btn-outline text-black",
                     )}
                   >
                     {s.name}
@@ -64,8 +64,8 @@ export function SwapShowcase({ stocks, mode }: { stocks: DemoStock[]; mode: Mode
               })}
             </div>
             <div>
-              <p className="judul">{stock.name}</p>
-              <p className="angka angka-besar mt-2 text-[clamp(60px,9vw,128px)] leading-none tracking-[-0.05em]">
+              <p className="heading">{stock.name}</p>
+              <p className="figure figure-large mt-2 text-[clamp(60px,9vw,128px)] leading-none tracking-[-0.05em]">
                 {price === null ? (
                   "No price"
                 ) : (
@@ -80,13 +80,13 @@ export function SwapShowcase({ stocks, mode }: { stocks: DemoStock[]; mode: Mode
               </ul>
               <Link
                 href={swapHref(pick.symbol, pick.buying)}
-                className="tombol tombol-garis mt-8 text-black focus-visible:outline-black"
+                className="btn btn-outline mt-8 text-black focus-visible:outline-black"
               >
                 Open the full swap page
               </Link>
             </div>
           </div>
-          <div className="kartu-tukar text-tinta">
+          <div className="card-swap text-ink">
             <SwapCard stocks={stocks} mode={mode} pick={pick} onPick={setPick} />
           </div>
         </div>

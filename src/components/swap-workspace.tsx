@@ -89,7 +89,7 @@ export function SwapWorkspace({
   return (
     <div className="mx-auto max-w-[1120px] px-5 pt-10 pb-16 md:pt-14">
       <h1 className="text-[30px] leading-tight font-semibold tracking-tight md:text-[36px]">Swap</h1>
-      <p className="mt-2 max-w-[60ch] text-[15px] text-tinta-lembut">
+      <p className="mt-2 max-w-[60ch] text-[15px] text-ink-soft">
         Pick a stock token, check its feed price, then swap it with USDC at that price. The pool takes a flat 0.3% fee.
       </p>
 
@@ -109,7 +109,7 @@ export function SwapWorkspace({
           <div ref={cardRef} className="scroll-mt-24 [grid-area:card] lg:sticky lg:top-24 lg:self-start">
             <SwapCard stocks={stocks} mode={mode} pick={effective} onPick={(next) => choose(next)} />
           </div>
-          <section aria-label={`${token.ticker} price chart`} className="min-w-0 rounded-[24px] border border-garis bg-permukaan p-5 [grid-area:chart] md:p-6">
+          <section aria-label={`${token.ticker} price chart`} className="min-w-0 rounded-[24px] border border-line bg-surface p-5 [grid-area:chart] md:p-6">
             <h2 className="text-[17px] font-semibold">{token.ticker} price, round by round</h2>
             {feed ? (
               <PriceChart
@@ -121,12 +121,12 @@ export function SwapWorkspace({
                 stopped={!feed.usable}
               />
             ) : (
-              <p role="status" className="mt-3 text-[14px] text-tinta-lembut">
+              <p role="status" className="mt-3 text-[14px] text-ink-soft">
                 {shared?.pool.status === "error" ? "The pool could not be read, so there is no chart." : "Reading the price feed…"}
               </p>
             )}
           </section>
-          <Facts token={token} poolToken={poolToken} feed={feed} clock={clock} usdcDecimals={state?.usdcDecimals ?? 6} isDemo={mode !== "asli"} />
+          <Facts token={token} poolToken={poolToken} feed={feed} clock={clock} usdcDecimals={state?.usdcDecimals ?? 6} isDemo={mode !== "live"} />
         </div>
       )}
 
@@ -158,13 +158,13 @@ function StockHeader({ token, feed, clock }: { token: Token; feed: FeedPrice | n
         <TokenIcon symbol={token.symbol} className="size-12 text-[14px]" />
         <div className="min-w-0">
           <h2 className="text-[20px] font-semibold">{token.name}</h2>
-          <p className="text-[14px] text-tinta-lembut">
+          <p className="text-[14px] text-ink-soft">
             {token.symbol} · by {token.issuer}
           </p>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-2">
-        <p className={cn("angka text-[40px] leading-none font-semibold", stopped && "text-tinta-lembut line-through decoration-2")}>
+        <p className={cn("figure text-[40px] leading-none font-semibold", stopped && "text-ink-soft line-through decoration-2")}>
           {price === null ? (
             "–"
           ) : (
@@ -266,9 +266,9 @@ function Facts({
 
 function Fact({ term, value }: { term: string; value: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-garis/70 pb-2">
-      <dt className="text-tinta-lembut">{term}</dt>
-      <dd className="angka text-right font-medium">{value}</dd>
+    <div className="flex items-center justify-between gap-3 border-b border-line/70 pb-2">
+      <dt className="text-ink-soft">{term}</dt>
+      <dd className="figure text-right font-medium">{value}</dd>
     </div>
   );
 }
@@ -338,12 +338,12 @@ function MarketTable({
       <h2 id="market-title" className="text-[22px] font-semibold tracking-tight">
         Every tradable token
       </h2>
-      <p className="mt-1 text-[14px] text-tinta-lembut">Each issuer&apos;s token of a stock trades at that stock&apos;s one feed price.</p>
+      <p className="mt-1 text-[14px] text-ink-soft">Each issuer&apos;s token of a stock trades at that stock&apos;s one feed price.</p>
 
-      <div className="mt-5 hidden overflow-hidden rounded-[24px] border border-garis bg-permukaan md:block">
+      <div className="mt-5 hidden overflow-hidden rounded-[24px] border border-line bg-surface md:block">
         <table className="w-full text-left text-[14px]">
           <caption className="sr-only">Tradable tokens with price, change and amount in the pool</caption>
-          <thead className="border-b border-garis bg-kabut/60 text-[13px] text-tinta-lembut">
+          <thead className="border-b border-line bg-mist/60 text-[13px] text-ink-soft">
             <tr>
               <SortHead label="Token" k="name" sort={sort} ariaSort={ariaSort("name")} onToggle={toggle} />
               <SortHead label="Price" k="price" sort={sort} ariaSort={ariaSort("price")} onToggle={toggle} right />
@@ -358,15 +358,15 @@ function MarketTable({
             {rows.map((r) => {
               const on = r.token.symbol === selected;
               return (
-                <tr key={r.token.symbol} className={cn("border-b border-garis/70 last:border-0", on && "bg-riak/45")}>
+                <tr key={r.token.symbol} className={cn("border-b border-line/70 last:border-0", on && "bg-foam/45")}>
                   <td className="px-4 py-3">
                     <NameCell token={r.token} on={on} />
                   </td>
-                  <td className={cn("angka px-4 py-3 text-right font-medium", !r.usable && "text-tinta-lembut line-through")}>
+                  <td className={cn("figure px-4 py-3 text-right font-medium", !r.usable && "text-ink-soft line-through")}>
                     {r.price === null ? "–" : usd.format(r.price)}
                   </td>
                   <td className="px-4 py-3 text-right text-[13px]">{r.change === null ? "–" : <TickerPriceChange change={r.change} className="justify-end" />}</td>
-                  <td className="angka px-4 py-3 text-right text-tinta-lembut">
+                  <td className="figure px-4 py-3 text-right text-ink-soft">
                     {r.heldText}
                     {r.held !== null && <span className="ml-1 text-[12px]">({usd.format(r.held)})</span>}
                   </td>
@@ -384,11 +384,11 @@ function MarketTable({
         {rows.map((r) => {
           const on = r.token.symbol === selected;
           return (
-            <li key={r.token.symbol} className={cn("rounded-[20px] border border-garis bg-permukaan p-4", on && "border-lumut/50 bg-riak/30")}>
+            <li key={r.token.symbol} className={cn("rounded-[20px] border border-line bg-surface p-4", on && "border-moss/50 bg-foam/30")}>
               <div className="flex items-start justify-between gap-3">
                 <NameCell token={r.token} on={on} />
                 <div className="text-right">
-                  <p className={cn("angka font-semibold", !r.usable && "text-tinta-lembut line-through")}>
+                  <p className={cn("figure font-semibold", !r.usable && "text-ink-soft line-through")}>
                     {r.price === null ? "–" : usd.format(r.price)}
                   </p>
                   {r.change !== null && (
@@ -398,7 +398,7 @@ function MarketTable({
                   )}
                 </div>
               </div>
-              <p className="angka mt-2 text-[13px] text-tinta-lembut">
+              <p className="figure mt-2 text-[13px] text-ink-soft">
                 In the pool: {r.heldText} {r.token.symbol}
                 {r.held !== null && ` (${usd.format(r.held)})`}
               </p>
@@ -432,7 +432,7 @@ function SortHead({
       <button
         type="button"
         onClick={() => onToggle(k)}
-        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[10px] px-2 -mx-2 hover:bg-permukaan hover:text-tinta focus-visible:outline-2 focus-visible:outline-lumut"
+        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[10px] px-2 -mx-2 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-moss"
       >
         {label}
         <Icon className="size-3.5" aria-hidden="true" />
@@ -448,9 +448,9 @@ function NameCell({ token, on }: { token: Token; on: boolean }) {
       <div>
         <p className="font-medium">
           {token.symbol}
-          {on && <span className="ml-2 rounded-full bg-lumut px-2 py-0.5 text-[11px] font-medium text-white">Selected</span>}
+          {on && <span className="ml-2 rounded-full bg-moss px-2 py-0.5 text-[11px] font-medium text-white">Selected</span>}
         </p>
-        <p className="text-[13px] text-tinta-lembut">
+        <p className="text-[13px] text-ink-soft">
           {token.name} · {token.issuer}
         </p>
       </div>
@@ -472,7 +472,7 @@ function RowActions({
   className?: string;
 }) {
   const base =
-    "h-9 cursor-pointer rounded-[12px] px-3.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lumut";
+    "h-9 cursor-pointer rounded-[12px] px-3.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss";
   return (
     <div className={cn("flex justify-end gap-2", className)}>
       <button
@@ -480,7 +480,7 @@ function RowActions({
         aria-label={`Buy ${symbol}`}
         aria-pressed={on && buying}
         onClick={() => onChoose({ symbol, buying: true })}
-        className={cn(base, on && buying ? "bg-lumut text-white" : "border border-garis bg-permukaan hover:border-lumut/60")}
+        className={cn(base, on && buying ? "bg-moss text-white" : "border border-line bg-surface hover:border-moss/60")}
       >
         Buy
       </button>
@@ -489,7 +489,7 @@ function RowActions({
         aria-label={`Sell ${symbol}`}
         aria-pressed={on && !buying}
         onClick={() => onChoose({ symbol, buying: false })}
-        className={cn(base, on && !buying ? "bg-koi text-dalam" : "border border-garis bg-permukaan hover:border-koi/70")}
+        className={cn(base, on && !buying ? "bg-koi text-deep" : "border border-line bg-surface hover:border-koi/70")}
       >
         Sell
       </button>

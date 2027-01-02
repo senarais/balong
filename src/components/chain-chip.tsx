@@ -6,7 +6,7 @@ export function ChainChip({ name, className }: { name: string; className?: strin
   return (
     <span
       className={cn(
-        "inline-flex h-9 items-center gap-2 rounded-full border border-garis bg-permukaan pr-3 pl-1.5 text-[13px] font-medium",
+        "inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface pr-3 pl-1.5 text-[13px] font-medium",
         className,
       )}
     >

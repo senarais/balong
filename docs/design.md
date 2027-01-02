@@ -1,113 +1,124 @@
-# Balong — keputusan desain (dibuat 27 Des 2026, run 03:00 WIB)
+# Balong design decisions (first written Dec 27, 2026)
 
-Keputusan awal dari Claude, boleh direvisi Yang Mulia kapan saja. Run berikutnya wajib ikut file ini.
+The initial design choices; the owner may revise them at any time. Later work follows this file.
 
-## Ide besar
-"Balong" = kolam ikan (Sunda). Produk ini memang satu kolam likuiditas bersama tempat banyak saham tokenized "berenang".
-Jadi bahasa visualnya air kolam yang tenang: hijau lumut, riak air, dan satu aksen kuning koi yang dipakai hemat.
-Kesan yang dikejar: tenang dan bisa dipercaya seperti aplikasi broker, bukan ramai seperti DEX kripto.
-Beda jelas dari Stampudu (thread lain) dan dari referensi (xStocks gelap+tosca, Ondo hitam-putih, Uniswap pink).
+## Current direction (Jan 2, 2027)
 
-## Referensi (inspirasi saja, tidak menyalin logo/teks/gambar)
-- https://app.uniswap.org/swap — bentuk kartu swap: dua kotak Bayar/Terima bertumpuk, tombol tukar arah di tengah, satu tombol aksi lebar di bawah.
-- https://xstocks.fi — cara menampilkan daftar saham tokenized (simbol + nama + issuer), kesan institusional.
-- https://ondo.finance/ondo-stocks — hero yang bersih dengan satu kalimat besar, tabel perbandingan sederhana, banyak ruang kosong.
-- 21st.dev "Swap Ticket" (lihat bagian komponen) — detail baris kurs + slippage di bawah kartu.
+The home page was rebuilt from scratch in PR #15 following
+[Revolut's DESIGN.md](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/revolut/DESIGN.md)
+from awesome-design-md (MIT): full black blocks meeting white, no shadows or gradients, pill buttons,
+Inter as the typeface, and color only from the stocks and USDC. Every other page is being redesigned
+to the same DESIGN.md so the site reads as one product. For each page, real websites are used as
+references by looking at them only (no code, text, logos or images are taken); the references and
+what was taken from each are recorded below as each page lands.
 
-## Palet (light, satu tema; bagian hero pakai warna "dalam")
-| Nama | Hex | Dipakai untuk |
+The sections after this one describe the original (pre-redesign) system, which the Swap and History
+pages and the shared parts still use until their redesign.
+
+## Big idea (original)
+"Balong" means fish pond in Sundanese. The product is one shared liquidity pool where many tokenized
+stocks "swim". So the visual language was calm pond water: moss green, ripples, and one koi yellow
+accent used sparingly. The aim: calm and trustworthy like a broker app, not busy like a crypto DEX.
+Clearly different from Stampudu and from the references (xStocks dark + teal, Ondo black and white,
+Uniswap pink).
+
+## References (inspiration only; no logos, text or images copied)
+- https://app.uniswap.org/swap: swap card shape: stacked Pay/Receive boxes, a flip button in the middle, one wide action button below.
+- https://xstocks.fi: how to show a list of tokenized stocks (symbol + name + issuer), an institutional feel.
+- https://ondo.finance/ondo-stocks: a clean hero with one big sentence, a simple comparison table, lots of white space.
+- 21st.dev "Swap Ticket" (see components): rate + slippage rows under the card.
+
+## Palette (light, one theme; the hero uses "deep")
+| Token | Hex | Used for |
 |---|---|---|
-| kabut (background) | #F3F6F2 | latar halaman |
-| permukaan | #FFFFFF | kartu, input |
-| garis | #D9E3DC | border, pemisah |
-| tinta | #11302C | teks utama |
-| tinta-lembut | #5B716B | teks sekunder |
-| lumut (primary) | #1D6B57 | tombol utama, link, fokus (hover #155444) |
-| riak (primary tint) | #D7EAE2 | latar chip, baris terpilih |
-| koi (aksen) | #E9A23B | hanya untuk sorotan kecil: label "mode contoh", angka penting |
-| dalam (hero) | #0E2B27 | latar hero; teks di atasnya #E8F1EC |
-| naik | #1E8A5A | harga naik |
-| turun | #C2453D | harga turun, error |
+| mist (background) | #F3F6F2 | page background |
+| surface | #FFFFFF | cards, inputs |
+| line | #D9E3DC | borders, dividers |
+| ink | #11302C | main text |
+| ink-soft | #5B716B | secondary text |
+| moss (primary) | #1D6B57 | main buttons, links, focus (hover moss-dark #155444) |
+| foam (primary tint) | #D7EAE2 | chip backgrounds, selected rows |
+| koi (accent) | #E9A23B | small highlights only: the "Demo mode" label, key numbers |
+| deep (hero) | #0E2B27 | hero background; text on it deep-text #E8F1EC |
+| gain | #1E8A5A | price up |
+| loss | #C2453D | price down, errors |
 
-Kontras: lumut di atas putih ~6:1, tinta di atas kabut >12:1.
+Contrast: moss on white about 6:1, ink on mist above 12:1.
 
-## Tipografi
-- Satu keluarga: **Schibsted Grotesk** (self-host lewat @fontsource, jadi build tidak butuh Google Fonts).
-- Bobot: 400 teks, 500 label/tombol, 600–700 judul. Angka selalu `tabular-nums`.
-- Skala: 13 / 15 / 17 / 20 / 26 / 36 / 52 px. Judul hero 52 px (36 px di HP), line-height 1.05.
-- Tidak pakai huruf kapital semua untuk label, tidak pakai font monospace untuk angka.
+## Typography (original)
+- One family: **Schibsted Grotesk** (self-hosted through @fontsource, so the build needs no Google Fonts).
+- Weights: 400 body, 500 labels/buttons, 600–700 headings. Numbers always use `tabular-nums`.
+- Scale: 13 / 15 / 17 / 20 / 26 / 36 / 52 px. Hero heading 52 px (36 px on phones), line-height 1.05.
+- No all-caps labels, no monospace numbers.
 
-## Bentuk dan jarak
-- Basis jarak 4 px; jarak antar section 96 px desktop / 64 px HP.
-- Radius bertingkat: kartu besar 24 px, kotak input di dalam kartu 16 px, tombol 14 px, chip/pill penuh.
-- Bayangan hanya untuk kartu swap (satu bayangan lembut hijau gelap 8% opacity), kartu lain cukup border garis.
-- Lebar konten maks 1120 px; kartu swap 440 px.
+## Shape and spacing
+- 4 px spacing base; 96 px between sections on desktop, 64 px on phones.
+- Layered radii: large cards 24 px (`radius-card`), input boxes inside cards 16 px (`radius-box`), buttons 14 px (`radius-button`), chips/pills fully round.
+- Shadow only on the swap card (one soft dark green shadow at 8% opacity); other cards use a line border.
+- Max content width 1120 px; swap card 440 px.
 
-## Komponen dasar
-- Tombol utama: latar lumut, teks putih, tinggi 52 px di kartu swap, 40 px di tempat lain. Tombol kedua: border garis, latar putih.
-- Input jumlah: angka 32 px, tanpa border sendiri (border ada di kotaknya), placeholder "0".
-- Chip token: pill putih dengan ikon bulat inisial simbol + simbol + panah.
-- Kartu: latar permukaan, border garis 1 px, radius 24.
-- Label "mode contoh": pill koi muda (#FBEBD0) teks #7A4E0E.
+## Base components
+- Main button: moss background, white text, 52 px tall in the swap card, 40 px elsewhere. Secondary button: line border, white background.
+- Amount input: 32 px numbers, no border of its own (the box has it), placeholder "0".
+- Token chip: white pill with a round icon + symbol + arrow.
+- Card: surface background, 1 px line border, radius 24.
+- "Demo mode" label: koi-light pill (#FBEBD0) with koi-dark text (#7A4E0E).
 
-## Section dan sumber komponen
-Setiap section wajib ambil komponen dari situs komponen, diwarnai ulang ke palet di atas.
+## Sections and component sources (original rule: each section takes its component from a component site, recolored to the palette)
 
-| Section | Komponen | Sumber | Lisensi | Cara pakai |
+| Section | Component | Source | License | How used |
 |---|---|---|---|---|
-| Riak air di hero | Ripple | Magic UI https://magicui.design/docs/components/ripple | MIT | kode disalin dari repo resminya (github magicuidesign/magicui), warna jadi riak/lumut |
-| Kolam: USDC di tengah, saham mengorbit | Orbiting Circles | Magic UI https://magicui.design/docs/components/orbiting-circles | MIT | kode disalin, isi diganti chip saham |
-| Pita harga saham berjalan | Marquee | Magic UI https://magicui.design/docs/components/marquee | MIT | kode disalin |
-| Item harga di pita | Ticker | Kibo UI https://www.kibo-ui.com/components/ticker | MIT | kode disalin, Avatar diganti ikon inisial sendiri |
-| Kartu swap | Swap Ticket | 21st.dev https://21st.dev/@ssychui/components/swap-ticket | MIT | kode sumber butuh akun 21st (tidak login), jadi dibangun ulang mengikuti bentuknya |
-| Garis cahaya di kartu swap saat menghitung | Border Beam | Magic UI https://magicui.design/docs/components/border-beam | MIT | kode disalin |
-| Angka statistik pool | Number Ticker | Magic UI https://magicui.design/docs/components/number-ticker | MIT | kode disalin |
-| Chip jaringan (Sepolia) di header | Chain Selector | GizmoLab UI https://ui.gizmolab.io/components/chain-selector | belum jelas (situs menulis "all rights reserved") | hanya ikut bentuknya, kode ditulis sendiri |
-| Kartu saham per issuer ("Every issuer, side by side") | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | kode disalin, warna jadi lumut/koi/riak dan permukaan putih |
-| Banner "mode contoh" | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | bentuknya diikuti (versi ringan) |
-| Diagram "One pool, every stock" (USDC ke pool ke 6 token saham) | Animated Beam | Magic UI https://magicui.design/docs/components/animated-beam | MIT | kode disalin, warna garis lumut ke koi (fitur 2) |
-| Cincin porsi USDC di kartu "Pool right now" | Animated Circular Progress Bar | Magic UI https://magicui.design/docs/components/animated-circular-progress-bar | MIT | kode disalin, angka di dalamnya disembunyikan dari pembaca layar (labelnya ada di pembungkus) (fitur 2) |
-| Kartu "Pool right now" | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | dipakai ulang dari kartu issuer (fitur 2) |
-| Status tiap token di "The official list" (Tradable, Being checked, Refused, Look-alike, dll.) | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | kode disalin, warna jadi riak/koi-muda/turun, titik berdenyut hanya kalau gerak tidak dimatikan (fitur 3) |
-| Filter issuer (All issuers / Ondo / xStocks) | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | kode disalin dan diringkas, jadi tombol toggle dengan aria-pressed dan angka jumlah (fitur 3) |
-| Tabel daftar resmi yang bisa diurutkan (layar lebar); di HP jadi kartu bertumpuk | Table | Kibo UI https://www.kibo-ui.com/components/table | MIT | hanya ikut bentuknya (header bisa diklik untuk urut, panah naik/turun), karena kodenya butuh TanStack Table dan Jotai (fitur 3) |
-| Pilih issuer di kartu swap (pilih saham dulu, lalu issuer-nya, lengkap dengan isi pool tiap issuer) | Choicebox | Kibo UI https://www.kibo-ui.com/components/choicebox | MIT | hanya ikut bentuknya (kartu radio), ditulis dengan radio bawaan karena kodenya butuh Radix dan shadcn (fitur 4) |
-| Kartu "Every issuer, side by side" kini dari data pool dan daftar resmi | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | dipakai ulang, ditambah bilah porsi tiap issuer (fitur 4) |
-| Status tiap token issuer (Tradable, Look-alike, Paused) di kartu issuer | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | dipakai ulang dari fitur 3 (fitur 4) |
-| Peringatan celah (issuer terkonfirmasi yang belum ada di pool, satu saham di dua feed) dan tanda semua beres | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | kode disalin dan diringkas: tanpa tombol tutup (jadi tanpa Radix/shadcn Button), dua nada warna koi-muda dan riak (fitur 4) |
-| Bagian "Latest prices": satu kartu per saham, harga terakhir dari feed | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | dipakai ulang; isi kartu: label status, harga, grafik kecil, umur harga (fitur 5) |
-| Angka harga yang berhitung ke nilai baru tiap ronde | Number Ticker | Magic UI https://magicui.design/docs/components/number-ticker | MIT | dipakai ulang, mulai dari harga pertama supaya tidak berhitung dari 0 (fitur 5) |
-| Panah naik/turun persen perubahan di kartu harga dan pita | Ticker (bagian price change) | Kibo UI https://www.kibo-ui.com/components/ticker | MIT | dipakai ulang dari pita harga (fitur 5) |
-| Label Fresh / Getting old / Too old / No price | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | dipakai ulang (fitur 5) |
-| Peringatan harga terlalu tua, swap dijeda | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | dipakai ulang, nada koi-muda (fitur 5) |
-| Grafik kecil harga dan bilah umur harga | (bukan dari situs komponen) | buatan sendiri | - | SVG/HTML polos dengan warna palet, karena situs-situs di atas tidak punya sparkline tanpa library grafik tambahan; dicatat terus terang (fitur 5) |
-| Pita harga berjalan kini membaca harga feed dari pool | Marquee + Ticker | Magic UI / Kibo UI (link di atas) | MIT | dipakai ulang, angkanya sekarang dari feed, bukan angka tetap (fitur 5) |
-| Bagian "Add liquidity, share the fees": tab Add / Withdraw | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | dipakai ulang sebagai tab (role tab, aria-selected) (fitur 6) |
-| Pilih token yang ditambahkan (USDC atau token saham, lengkap dengan saldo) | Choicebox | Kibo UI https://www.kibo-ui.com/components/choicebox | MIT | hanya ikut bentuknya, radio bawaan seperti di kartu swap (fitur 6) |
-| Tombol cepat 25% / 50% / 75% / All saat menarik | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | dipakai ulang (fitur 6) |
-| Kartu "Your position" dengan nilai yang beranimasi | Magic Card + Number Ticker | Magic UI https://magicui.design/docs/components/magic-card , https://magicui.design/docs/components/number-ticker | MIT | dipakai ulang (fitur 6) |
-| Riwayat "Your activity (this visit)" | Animated List | Magic UI https://magicui.design/docs/components/animated-list | MIT | kode disalin, jadi ul/li, yang terbaru di atas, semua langsung tampil kalau gerak dikurangi (fitur 6) |
-| Garis cahaya di kartu likuiditas saat memproses | Border Beam | Magic UI https://magicui.design/docs/components/border-beam | MIT | dipakai ulang (fitur 6) |
-| Tombol "Connect wallet" dan dialog pilih wallet (daftar wallet dengan ikon, animasi masuk, catatan keamanan di bawah) | Connect Wallet Modal | 21st.dev (Ravi Katiyar) https://21st.dev/community/components/ravikatiyar162/connect-wallet-modal | tidak jelas (kode perlu akun) | hanya ikut bentuknya, ditulis sendiri dengan motion/react; warna lumut/koi, di HP dialog muncul dari bawah (fitur 7) |
-| Chip alamat wallet di header dengan menu (salin alamat, pindah jaringan, putuskan) | Chain Selector | GizmoLab UI https://ui.gizmolab.io/components/chain-selector | tidak jelas | hanya ikut bentuknya seperti chip jaringan di sebelahnya; titik warna dari alamat; jadi "Wrong network" warna koi kalau jaringan salah (fitur 7) |
-| Garis cahaya di kartu swap dan likuiditas selama wallet memproses | Border Beam | Magic UI https://magicui.design/docs/components/border-beam | MIT | dipakai ulang, teks langkah wallet ("Allow the pool…", "Confirm…") tampil di bawah tombol (fitur 7) |
-| Menu halaman Overview / Swap (di header layar lebar, melayang di bawah di HP) | Tubelight Navbar | 21st.dev (Ayushmaan Singh) https://21st.dev/@ayushmxxn/components/tubelight-navbar | MIT (kode lengkap perlu akun) | hanya ikut bentuknya: pil dengan lampu koi di atas tab aktif yang bergeser, ditulis sendiri dengan motion/react; gerak dimatikan kalau pengguna minta gerak dikurangi (fitur 8) |
-| Kepala halaman swap: nama saham, harga besar, perubahan, label Fresh, peringatan harga tua | Number Ticker + Ticker + Status + Banner | Magic UI / Kibo UI (link di atas) | MIT | dipakai ulang (fitur 8) |
-| Grafik harga per ronde dengan pilihan "Last 12 rounds" / "All rounds", titik bisa disentuh atau dibaca pakai panah keyboard | Area Chart - Interactive | shadcn/ui https://ui.shadcn.com/charts/area | MIT | hanya ikut bentuknya (area bergradasi, garis bantu putus-putus, pilihan rentang, tooltip), ditulis sebagai SVG polos tanpa Recharts; lebar diukur supaya tulisan tetap terbaca di HP (fitur 8) |
-| Kartu "About TSLAx" (feed, ronde terakhir, umur harga, isi pool, alamat kontrak, issuer, status daftar resmi) | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | dipakai ulang (fitur 8) |
-| Daftar "Every tradable token" dengan tombol Buy / Sell per baris, bisa diurut; di HP jadi kartu | Table | Kibo UI https://www.kibo-ui.com/components/table | MIT | hanya ikut bentuknya seperti tabel daftar resmi di fitur 3 (header bisa diklik, sel nama dengan ikon dan baris abu-abu) (fitur 8) |
-| Kartu swap di sisi kanan, menempel saat digulir | Swap Ticket | 21st.dev (link di atas) | MIT | dipakai ulang, kini mengikuti token dan arah dari alamat halaman (`?token=…&side=buy` atau `side=sell`) (fitur 8) |
-| Menu halaman kini punya tab History | Tubelight Navbar | 21st.dev (Ayushmaan Singh) https://21st.dev/@ayushmxxn/components/tubelight-navbar | MIT (kode lengkap perlu akun) | dipakai ulang, tab ketiga dengan ikon jam; jarak tab di HP dirapatkan supaya muat di 390 (fitur 9) |
-| Halaman "Your history": empat kartu ringkasan (Swaps, Swapped, Fees paid, Pool moves) | Magic Card + Number Ticker | Magic UI https://magicui.design/docs/components/magic-card , https://magicui.design/docs/components/number-ticker | MIT | dipakai ulang (fitur 9) |
-| Saringan All / Buys / Sells / Pool moves dengan jumlah di tiap pil | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | dipakai ulang sebagai tombol saring (aria-pressed) (fitur 9) |
-| Daftar transaksi dikelompokkan per hari (Today, Yesterday, tanggal), kepala grup dengan titik warna dan jumlah item | List | Kibo UI https://www.kibo-ui.com/components/list | MIT | hanya ikut bentuknya (grup berkepala titik warna + kartu per baris); versi aslinya butuh dnd-kit untuk seret, di sini tidak perlu seret jadi ditulis polos; tiap baris bisa dibuka (details) (fitur 9) |
-| Waktu transaksi di "waktu kamu" dan UTC berdampingan | Relative Time | Kibo UI https://www.kibo-ui.com/components/relative-time | MIT | hanya ikut bentuknya (label zona di kiri, tanggal dan jam di kanan), ditulis dengan Intl.DateTimeFormat (fitur 9) |
-| Label Confirmed / This visit / Sample di tiap baris, dan sumber data (From the chain / Saved history / Sample wallet) | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | dipakai ulang (fitur 9) |
-| Catatan mode contoh dan peringatan saat penyimpanan riwayat gagal | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | dipakai ulang, nada riak dan koi-muda (fitur 9) |
+| Water ripple in the hero | Ripple | Magic UI https://magicui.design/docs/components/ripple | MIT | code copied from the official repo (github magicuidesign/magicui), colors foam/moss |
+| Pool: USDC in the middle, stocks orbiting | Orbiting Circles | Magic UI https://magicui.design/docs/components/orbiting-circles | MIT | code copied, contents replaced with stock chips |
+| Running stock price ribbon | Marquee | Magic UI https://magicui.design/docs/components/marquee | MIT | code copied |
+| Price item in the ribbon | Ticker | Kibo UI https://www.kibo-ui.com/components/ticker | MIT | code copied, Avatar replaced with our own icon |
+| Swap card | Swap Ticket | 21st.dev https://21st.dev/@ssychui/components/swap-ticket | MIT | the source needs a 21st account (not signed in), so it was rebuilt following its shape |
+| Light beam on the swap card while computing | Border Beam | Magic UI https://magicui.design/docs/components/border-beam | MIT | code copied |
+| Pool stats | Number Ticker | Magic UI https://magicui.design/docs/components/number-ticker | MIT | code copied |
+| Network chip (Sepolia) in the header | Chain Selector | GizmoLab UI https://ui.gizmolab.io/components/chain-selector | unclear (the site says "all rights reserved") | shape followed only, own code |
+| Stock card per issuer ("Every issuer, side by side") | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | code copied, colors moss/koi/foam on a white surface |
+| "Demo mode" banner | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | shape followed (a light version) |
+| "One pool, every stock" diagram (USDC to pool to 6 stock tokens) | Animated Beam | Magic UI https://magicui.design/docs/components/animated-beam | MIT | code copied, moss to koi line (feature 2) |
+| USDC share ring on the "Pool right now" card | Animated Circular Progress Bar | Magic UI https://magicui.design/docs/components/animated-circular-progress-bar | MIT | code copied, the number inside is hidden from screen readers (the wrapper has the label) (feature 2) |
+| "Pool right now" card | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | reused from the issuer card (feature 2) |
+| Status of each token in "The official list" (Tradable, Being checked, Refused, Look-alike, etc.) | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | code copied, colors foam/koi-light/loss, the dot pulses only when motion is allowed (feature 3) |
+| Issuer filter (All issuers / Ondo / xStocks) | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | code copied and trimmed into toggle buttons with aria-pressed and counts (feature 3) |
+| Sortable official list table (wide screens); stacked cards on phones | Table | Kibo UI https://www.kibo-ui.com/components/table | MIT | shape followed only (clickable headers, sort arrows), because its code needs TanStack Table and Jotai (feature 3) |
+| Issuer picker in the swap card (stock first, then issuer, with each issuer's pool contents) | Choicebox | Kibo UI https://www.kibo-ui.com/components/choicebox | MIT | shape followed only (radio cards), written with native radios because its code needs Radix and shadcn (feature 4) |
+| "Every issuer, side by side" cards now from pool data and the official list | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | reused, plus a share bar per issuer (feature 4) |
+| Status of each issuer token (Tradable, Look-alike, Paused) on the issuer card | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | reused from feature 3 (feature 4) |
+| Gap warnings (a confirmed issuer not in the pool yet, one stock on two feeds) and an all-clear | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | code copied and trimmed: no close button (so no Radix/shadcn Button), two tones koi-light and foam (feature 4) |
+| "Latest prices" section: one card per stock, latest feed price | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | reused; card holds a status label, price, small chart, price age (feature 5) |
+| Price counting to each new round's value | Number Ticker | Magic UI https://magicui.design/docs/components/number-ticker | MIT | reused, starting from the first price so it doesn't count up from 0 (feature 5) |
+| Up/down percent arrow on price cards and the ribbon | Ticker (price change part) | Kibo UI https://www.kibo-ui.com/components/ticker | MIT | reused from the price ribbon (feature 5) |
+| Fresh / Getting old / Too old / No price label | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | reused (feature 5) |
+| Price too old, swaps paused warning | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | reused, koi-light tone (feature 5) |
+| Small price chart and price age bar | (not from a component site) | own | - | plain SVG/HTML in palette colors, because the sites above have no sparkline without an extra chart library (feature 5) |
+| Running price ribbon now reads feed prices from the pool | Marquee + Ticker | Magic UI / Kibo UI (links above) | MIT | reused, numbers now from the feeds instead of fixed values (feature 5) |
+| "Add liquidity, share the fees": Add / Withdraw tabs | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | reused as tabs (role tab, aria-selected) (feature 6) |
+| Token to add (USDC or a stock token, with balances) | Choicebox | Kibo UI https://www.kibo-ui.com/components/choicebox | MIT | shape followed only, native radios as in the swap card (feature 6) |
+| 25% / 50% / 75% / All quick buttons when withdrawing | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | reused (feature 6) |
+| "Your position" card with animated values | Magic Card + Number Ticker | Magic UI https://magicui.design/docs/components/magic-card , https://magicui.design/docs/components/number-ticker | MIT | reused (feature 6) |
+| "Your activity (this visit)" list | Animated List | Magic UI https://magicui.design/docs/components/animated-list | MIT | code copied, as ul/li, newest first, all shown at once when motion is reduced (feature 6) |
+| Light beam on the liquidity card while processing | Border Beam | Magic UI https://magicui.design/docs/components/border-beam | MIT | reused (feature 6) |
+| "Connect wallet" button and wallet picker dialog (wallet list with icons, entry animation, safety note) | Connect Wallet Modal | 21st.dev (Ravi Katiyar) https://21st.dev/community/components/ravikatiyar162/connect-wallet-modal | unclear (code needs an account) | shape followed only, own code with motion/react; moss/koi colors; a bottom sheet on phones (feature 7) |
+| Wallet address chip in the header with a menu (copy address, switch network, disconnect) | Chain Selector | GizmoLab UI https://ui.gizmolab.io/components/chain-selector | unclear | shape followed only, like the network chip beside it; a color dot from the address; becomes a koi "Wrong network" chip on the wrong network (feature 7) |
+| Light beam on the swap and liquidity cards while the wallet works | Border Beam | Magic UI https://magicui.design/docs/components/border-beam | MIT | reused; the wallet step text ("Allow the pool…", "Confirm…") shows under the button (feature 7) |
+| Overview / Swap page menu (in the header on wide screens, floating at the bottom on phones) | Tubelight Navbar | 21st.dev (Ayushmaan Singh) https://21st.dev/@ayushmxxn/components/tubelight-navbar | MIT (full code needs an account) | shape followed only: a pill with a koi light over the active tab that slides, own code with motion/react; no motion when reduced motion is asked (feature 8) |
+| Swap page header: stock name, large price, change, Fresh label, old price warning | Number Ticker + Ticker + Status + Banner | Magic UI / Kibo UI (links above) | MIT | reused (feature 8) |
+| Price chart per round with "Last 12 rounds" / "All rounds", points readable by touch or arrow keys | Area Chart - Interactive | shadcn/ui https://ui.shadcn.com/charts/area | MIT | shape followed only (gradient area, dashed guides, range picker, tooltip), written as plain SVG without Recharts; width measured so text stays readable on phones (feature 8) |
+| "About TSLAx" card (feed, latest round, price age, pool contents, contract address, issuer, official list status) | Magic Card | Magic UI https://magicui.design/docs/components/magic-card | MIT | reused (feature 8) |
+| "Every tradable token" list with Buy / Sell per row, sortable; cards on phones | Table | Kibo UI https://www.kibo-ui.com/components/table | MIT | shape followed only, like the official list table in feature 3 (feature 8) |
+| Swap card on the right, sticky while scrolling | Swap Ticket | 21st.dev (link above) | MIT | reused, now follows the token and side in the page address (`?token=…&side=buy` or `side=sell`) (feature 8) |
+| Page menu now has a History tab | Tubelight Navbar | 21st.dev (Ayushmaan Singh) https://21st.dev/@ayushmxxn/components/tubelight-navbar | MIT (full code needs an account) | reused, a third tab with a clock icon; tighter tab spacing on phones so it fits at 390 (feature 9) |
+| "Your history" page: four summary cards (Swaps, Swapped, Fees paid, Pool moves) | Magic Card + Number Ticker | Magic UI https://magicui.design/docs/components/magic-card , https://magicui.design/docs/components/number-ticker | MIT | reused (feature 9) |
+| All / Buys / Sells / Pool moves filters with counts | Pill | Kibo UI https://www.kibo-ui.com/components/pill | MIT | reused as filter buttons (aria-pressed) (feature 9) |
+| Transactions grouped by day (Today, Yesterday, date), group headers with a colored dot and item count | List | Kibo UI https://www.kibo-ui.com/components/list | MIT | shape followed only; the original needs dnd-kit for dragging, not needed here, so written plainly; each row expands (details) (feature 9) |
+| Transaction time in "your time" and UTC side by side | Relative Time | Kibo UI https://www.kibo-ui.com/components/relative-time | MIT | shape followed only (zone label left, date and time right), written with Intl.DateTimeFormat (feature 9) |
+| Confirmed / This visit / Sample row labels, and the data source (From the chain / Saved history / Sample wallet) | Status | Kibo UI https://www.kibo-ui.com/components/status | MIT | reused (feature 9) |
+| Demo mode note and the warning when saving history fails | Banner | Kibo UI https://www.kibo-ui.com/components/banner | MIT | reused, foam and koi-light tones (feature 9) |
 
-Komponen yang belum dipakai tapi direncanakan: Animated Beam (Magic UI, MIT) untuk alur USDC → kolam → saham di bagian "cara kerja".
-
-## Catatan teknis
-- 21st.dev, magicui.design, kibo-ui.com tidak bisa dibuka dari shell server ini; kode Magic UI dan Kibo diambil dari repo GitHub resminya.
-- Cek tampilan di lebar desktop (1440) dan HP (390).
-- Bahasa tampilan: Inggris (juri hackathon internasional). Label demo tetap "Mode contoh" sesuai aturan King, dengan keterangan Inggris di sebelahnya.
+## Technical notes
+- 21st.dev, magicui.design and kibo-ui.com can't be opened from the build server's shell; Magic UI and Kibo code came from their official GitHub repos.
+- Layouts are checked at desktop (1440) and phone (390) widths.
+- The interface language is English everywhere, including the "Demo mode" label.

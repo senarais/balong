@@ -1,6 +1,6 @@
 // Source: Magic UI "Magic Card" https://magicui.design/docs/components/magic-card
 // Code: github.com/magicuidesign/magicui apps/www/registry/magicui/magic-card.tsx (MIT License, (c) Magic UI).
-// Changes for Balong: card surface uses the palette (permukaan), default colors set to lumut/koi/riak.
+// Changes for Balong: card surface uses the palette (surface), default colors set to moss/koi/foam.
 "use client"
 
 import React, { useCallback, useEffect, useRef } from "react"
@@ -101,9 +101,9 @@ export function MagicCard(props: MagicCardProps) {
     children,
     className,
     gradientSize = 200,
-    gradientColor = "var(--riak)",
+    gradientColor = "var(--foam)",
     gradientOpacity = 0.6,
-    gradientFrom = "var(--lumut)",
+    gradientFrom = "var(--moss)",
     gradientTo = "var(--koi)",
     mode = "gradient",
     glowFrom: rawGlowFrom,
@@ -136,7 +136,7 @@ export function MagicCard(props: MagicCardProps) {
   const orbVisible = useSpring(0, { stiffness: 300, damping: 35 })
 
   const borderBackground = useMotionTemplate`
-    linear-gradient(var(--permukaan) 0 0) padding-box,
+    linear-gradient(var(--surface) 0 0) padding-box,
     radial-gradient(${gradientSize}px circle at ${mouseX}px ${mouseY}px,
       ${gradientFrom},
       ${gradientTo},
@@ -293,7 +293,7 @@ export function MagicCard(props: MagicCardProps) {
     >
       <div
         aria-hidden="true"
-        className="bg-permukaan absolute inset-px z-20 rounded-[inherit]"
+        className="bg-surface absolute inset-px z-20 rounded-[inherit]"
       />
 
       {mode === "gradient" && (

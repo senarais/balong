@@ -57,8 +57,8 @@ export function PoolCanvas({ coins, water }: { coins: PoolCoin[]; water: string 
 
   const picture = (
     <picture>
-      <source media="(max-aspect-ratio: 19/20)" srcSet="/landing/kolam-hp.webp" />
-      <img src="/landing/kolam.webp" alt="" />
+      <source media="(max-aspect-ratio: 19/20)" srcSet="/landing/pool-mobile.webp" />
+      <img src="/landing/pool.webp" alt="" />
     </picture>
   );
   return (

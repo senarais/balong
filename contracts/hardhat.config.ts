@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 // binaries.soliditylang.org.
 export default defineConfig({
   plugins: [hardhatToolboxViemPlugin],
-  // Sepolia, for the testnet deploy and the price sender (scripts/kirim-harga.ts). Both values are read
+  // Sepolia, for the testnet deploy and the price sender (scripts/send-prices.ts). Both values are read
   // from environment variables only when this network is used, so tests and the local chain need neither.
   networks: {
     sepolia: {

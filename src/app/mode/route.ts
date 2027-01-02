@@ -12,15 +12,15 @@ function switchMode(request: NextRequest, set: string | null, next: string | nul
     request.headers.has("next-router-prefetch") || request.headers.has("next-router-segment-prefetch");
   if (isPrefetch) return response;
 
-  if (set === "contoh") {
-    response.cookies.set(MODE_COOKIE, "contoh", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
-  } else if (set === "asli") {
+  if (set === "demo") {
+    response.cookies.set(MODE_COOKIE, "demo", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
+  } else if (set === "live") {
     response.cookies.delete(MODE_COOKIE);
   }
   return response;
 }
 
-// Open by address: /mode?set=contoh opens the demo even when keys exist, /mode?set=asli goes back.
+// Open by address: /mode?set=demo opens the demo even when keys exist, /mode?set=live goes back.
 export function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   return switchMode(request, params.get("set"), params.get("next"), 307);

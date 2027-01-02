@@ -12,50 +12,50 @@
 
 /* ---- tokens: dark by default ---- */
 body:has([data-landing]) {
-  --kabut: #000000;
-  --permukaan: #16181a;
-  --garis: rgb(255 255 255 / 0.14);
-  --tinta: #ffffff;
-  --tinta-lembut: rgb(255 255 255 / 0.72);
-  --lumut: #ffffff;
-  --lumut-tua: #ffffff;
-  --atas-lumut: #000000;
-  --riak: #2a2d30;
+  --mist: #000000;
+  --surface: #16181a;
+  --line: rgb(255 255 255 / 0.14);
+  --ink: #ffffff;
+  --ink-soft: rgb(255 255 255 / 0.72);
+  --moss: #ffffff;
+  --moss-dark: #ffffff;
+  --on-moss: #000000;
+  --foam: #2a2d30;
   --koi: #ffffff;
-  --koi-muda: #16181a;
-  --koi-tua: #ffffff;
-  --dalam: #000000;
-  --dalam-teks: #ffffff;
-  --naik: #2fd3a6;
-  --turun: #ff6f83;
-  --kobalt: #494fdf;
+  --koi-light: #16181a;
+  --koi-dark: #ffffff;
+  --deep: #000000;
+  --deep-text: #ffffff;
+  --gain: #2fd3a6;
+  --loss: #ff6f83;
+  --cobalt: #494fdf;
 
   font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   font-optical-sizing: auto;
 }
 
 /* ---- tokens: a white band, or a white card inside a dark one ---- */
-[data-landing] .terang {
-  --kabut: #f4f4f4;
-  --permukaan: #ffffff;
-  --garis: #e2e2e7;
-  --tinta: #191c1f;
-  --tinta-lembut: #505a63;
-  --lumut: #191c1f;
-  --lumut-tua: #191c1f;
-  --atas-lumut: #ffffff;
-  --riak: #e9e9ec;
+[data-landing] .light {
+  --mist: #f4f4f4;
+  --surface: #ffffff;
+  --line: #e2e2e7;
+  --ink: #191c1f;
+  --ink-soft: #505a63;
+  --moss: #191c1f;
+  --moss-dark: #191c1f;
+  --on-moss: #ffffff;
+  --foam: #e9e9ec;
   --koi: #ec7e00;
-  --koi-muda: #fdebd6;
-  --koi-tua: #7a3e00;
-  --naik: #006400;
-  --turun: #b3182f;
-  color: var(--tinta);
+  --koi-light: #fdebd6;
+  --koi-dark: #7a3e00;
+  --gain: #006400;
+  --loss: #b3182f;
+  color: var(--ink);
 }
 
 /* Text on the filled button follows the band: black on white, white on near-black. */
-body:has([data-landing]) .bg-lumut:not(:disabled) {
-  color: var(--atas-lumut);
+body:has([data-landing]) .bg-moss:not(:disabled) {
+  color: var(--on-moss);
 }
 
 /* Body text is 400 or 600, never 500; big type is 500 and tight. */
@@ -68,36 +68,36 @@ body:has([data-landing]) .max-w-\[1120px\] {
 }
 
 /* ---- type ---- */
-[data-landing] :is(.judul-raksasa, .judul-besar, .judul, .judul-kecil, .angka-besar) {
+[data-landing] :is(.heading-giant, .heading-large, .heading, .heading-small, .figure-large) {
   font-weight: 500;
   text-wrap: balance;
 }
-[data-landing] .judul-raksasa {
+[data-landing] .heading-giant {
   font-size: clamp(44px, 13.8vw, 54px);
   line-height: 0.96;
   letter-spacing: -0.045em;
 }
 @media (min-width: 568px) {
-  [data-landing] .judul-raksasa {
+  [data-landing] .heading-giant {
     font-size: clamp(54px, 9.5vw, 136px);
   }
 }
-[data-landing] .judul-besar {
+[data-landing] .heading-large {
   font-size: clamp(40px, 5.7vw, 80px);
   line-height: 1;
   letter-spacing: -0.04em;
 }
-[data-landing] .judul {
+[data-landing] .heading {
   font-size: clamp(32px, 3.4vw, 48px);
   line-height: 1.08;
   letter-spacing: -0.032em;
 }
-[data-landing] .judul-kecil {
+[data-landing] .heading-small {
   font-size: 24px;
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
-[data-landing] .teks {
+[data-landing] .copy {
   font-size: 18px;
   line-height: 1.5;
   letter-spacing: -0.006em;
@@ -105,7 +105,7 @@ body:has([data-landing]) .max-w-\[1120px\] {
 }
 
 /* ---- pill buttons ---- */
-[data-landing] .tombol {
+[data-landing] .btn {
   display: inline-flex;
   min-height: 48px;
   cursor: pointer;
@@ -124,37 +124,37 @@ body:has([data-landing]) .max-w-\[1120px\] {
     color 160ms ease-out,
     transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-[data-landing] .tombol:active {
+[data-landing] .btn:active {
   transform: scale(0.97);
 }
-[data-landing] .tombol-isi {
-  background: var(--lumut);
-  color: var(--atas-lumut);
+[data-landing] .btn-solid {
+  background: var(--moss);
+  color: var(--on-moss);
 }
-[data-landing] .tombol-garis {
+[data-landing] .btn-outline {
   border-color: color-mix(in srgb, currentColor 32%, transparent);
   color: inherit;
 }
-[data-landing] .tombol-kecil {
+[data-landing] .btn-small {
   min-height: 40px;
   padding: 0 18px;
   font-size: 14px;
 }
-[data-landing] .tombol:disabled {
+[data-landing] .btn:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 @media (hover: hover) {
-  [data-landing] .tombol-isi:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--lumut) 86%, var(--atas-lumut));
+  [data-landing] .btn-solid:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--moss) 86%, var(--on-moss));
   }
-  [data-landing] .tombol-garis:hover:not(:disabled) {
+  [data-landing] .btn-outline:hover:not(:disabled) {
     border-color: currentColor;
   }
 }
 
 /* ---- hero ---- */
-[data-landing] .kolam {
+[data-landing] .pool-scene {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -162,53 +162,53 @@ body:has([data-landing]) .max-w-\[1120px\] {
   color: #fff;
   height: clamp(640px, calc(100svh - 97px), 1000px);
 }
-[data-landing] .kolam canvas,
-[data-landing] .kolam picture,
-[data-landing] .kolam img {
+[data-landing] .pool-scene canvas,
+[data-landing] .pool-scene picture,
+[data-landing] .pool-scene img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-[data-landing] .kolam img {
+[data-landing] .pool-scene img {
   object-fit: cover;
 }
 
 @media (max-width: 480px) {
-  [data-landing] .tombol:not(.tombol-kecil) {
+  [data-landing] .btn:not(.btn-small) {
     padding: 0 20px;
   }
 }
 
 /* ---- swap panel ---- */
-[data-landing] .panel-saham {
+[data-landing] .stock-panel {
   background: var(--panel);
   color: #000;
   transition: --panel 420ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* The card inside the panel lies flat on it: no shadow, no second border. */
-[data-landing] .kartu-tukar > * {
+[data-landing] .card-swap > * {
   box-shadow: none;
 }
 
-[data-landing] .kartu-tukar button.w-full {
+[data-landing] .card-swap button.w-full {
   border-radius: 9999px;
 }
 [data-landing] .bg-\[\#2775ca\] {
-  background: var(--kobalt);
+  background: var(--cobalt);
 }
 
 /* ---- the one cobalt card ---- */
-[data-landing] .kartu-kobalt {
-  --tinta: #ffffff;
-  --tinta-lembut: rgb(255 255 255 / 0.86);
-  --garis: rgb(255 255 255 / 0.3);
-  --turun: #ffffff;
-  background: var(--kobalt);
+[data-landing] .card-cobalt {
+  --ink: #ffffff;
+  --ink-soft: rgb(255 255 255 / 0.86);
+  --line: rgb(255 255 255 / 0.3);
+  --loss: #ffffff;
+  background: var(--cobalt);
   color: #fff;
 }
-[data-landing] .label-pil {
+[data-landing] .label-pill {
   display: inline-flex;
   flex: none;
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
@@ -219,13 +219,13 @@ body:has([data-landing]) .max-w-\[1120px\] {
 }
 
 /* ---- pool tank: USDC beside the stocks on wide screens, above them on phones ---- */
-[data-landing] .tangki {
+[data-landing] .tank {
   display: flex;
   height: 480px;
   overflow: hidden;
   border-radius: 28px;
 }
-[data-landing] .tangki-usdc {
+[data-landing] .tank-usdc {
   display: flex;
   width: var(--usdc);
   flex: none;
@@ -234,11 +234,11 @@ body:has([data-landing]) .max-w-\[1120px\] {
   padding: 32px;
   transition: width 700ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-[data-landing] .tangki-saham {
+[data-landing] .tank-stocks {
   position: relative;
   flex: 1;
 }
-[data-landing] .tangki-saham > li {
+[data-landing] .tank-stocks > li {
   position: absolute;
   left: var(--along);
   top: var(--across);
@@ -248,21 +248,21 @@ body:has([data-landing]) .max-w-\[1120px\] {
   transition: all 700ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 @media (max-width: 767px) {
-  [data-landing] .tangki {
+  [data-landing] .tank {
     height: auto;
     flex-direction: column;
     border-radius: 20px;
   }
-  [data-landing] .tangki-usdc {
+  [data-landing] .tank-usdc {
     width: 100%;
     height: 250px;
     padding: 24px;
   }
-  [data-landing] .tangki-saham {
+  [data-landing] .tank-stocks {
     height: 480px;
     flex: none;
   }
-  [data-landing] .tangki-saham > li {
+  [data-landing] .tank-stocks > li {
     left: var(--across);
     top: var(--along);
     width: var(--part);
@@ -272,10 +272,10 @@ body:has([data-landing]) .max-w-\[1120px\] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-landing] .tombol,
-  [data-landing] .tangki-usdc,
-  [data-landing] .tangki-saham > li,
-  [data-landing] .panel-saham {
+  [data-landing] .btn,
+  [data-landing] .tank-usdc,
+  [data-landing] .tank-stocks > li,
+  [data-landing] .stock-panel {
     transition: none;
   }
 }

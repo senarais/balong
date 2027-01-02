@@ -39,10 +39,10 @@ const run = async (ms = 1000) => {
 
 function DemoPage() {
   return (
-    <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
+    <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
       <WalletProvider live={null}>
         <WalletButton />
-        <SwapCard stocks={DEMO_STOCKS} mode="contoh" />
+        <SwapCard stocks={DEMO_STOCKS} mode="demo" />
         <LiquiditySection />
       </WalletProvider>
     </PoolProvider>
@@ -112,10 +112,10 @@ describe("wallet (live mode)", () => {
       usdc: "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318",
     };
     render(
-      <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={live}>
+      <PoolProvider mode="live" stocks={DEMO_STOCKS} live={live}>
         <WalletProvider live={live}>
           <WalletButton />
-          <SwapCard stocks={DEMO_STOCKS} mode="asli" />
+          <SwapCard stocks={DEMO_STOCKS} mode="live" />
           <LiquiditySection />
         </WalletProvider>
       </PoolProvider>,

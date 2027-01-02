@@ -4,7 +4,7 @@
 // directory and the swap card agree on which tokens are tradable.
 //
 // Live: the list comes from Supabase and the pool from the contract; both must be set up.
-// Otherwise the directory shows the sample list against the sample pool ("mode contoh").
+// Otherwise the directory shows the sample list against the sample pool.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { usePool } from "@/components/pool-provider";
 import type { DemoStock } from "@/lib/demo-data";
@@ -14,7 +14,7 @@ import { demoRegistry, reconcile, tradableSymbols, type DirectoryRow, type PoolL
 
 export type RegistryValue = {
   /** Where the list comes from. */
-  source: "asli" | "contoh";
+  source: "live" | "demo";
   status: "loading" | "ready" | "error";
   message?: string;
   rows: DirectoryRow[];
@@ -44,7 +44,7 @@ export function RegistryProvider({
   children: React.ReactNode;
 }) {
   const shared = usePool();
-  const poolIsLive = shared?.mode === "asli";
+  const poolIsLive = shared?.mode === "live";
   const live = settings !== null && poolIsLive;
   const [entries, setEntries] = useState<{ status: "loading" | "ready" | "error"; list: RegistryEntry[]; message?: string }>(
     () => (live ? { status: "loading", list: [] } : { status: "ready", list: demoEntries ?? demoRegistry(stocks) }),
@@ -78,16 +78,16 @@ export function RegistryProvider({
       // into, so the directory follows demo swaps' listings too.
       const pool = !poolIsLive && shared?.pool.status === "ready" ? shared.pool.state : demoPool(stocks);
       const rows = reconcile(entries.list, listing(pool));
-      return { source: "contoh", status: "ready", rows, tradable: poolIsLive ? null : tradableSymbols(rows), listMissing, reload };
+      return { source: "demo", status: "ready", rows, tradable: poolIsLive ? null : tradableSymbols(rows), listMissing, reload };
     }
     if (entries.status !== "ready" || shared?.pool.status !== "ready") {
       const status = entries.status === "error" || shared?.pool.status === "error" ? "error" : "loading";
       const message =
         entries.message ?? (shared?.pool.status === "error" ? `The pool could not be read: ${shared.pool.message}` : undefined);
-      return { source: "asli", status, message, rows: [], tradable: new Set(), listMissing, reload };
+      return { source: "live", status, message, rows: [], tradable: new Set(), listMissing, reload };
     }
     const rows = reconcile(entries.list, listing(shared.pool.state));
-    return { source: "asli", status: "ready", rows, tradable: tradableSymbols(rows), listMissing, reload };
+    return { source: "live", status: "ready", rows, tradable: tradableSymbols(rows), listMissing, reload };
   }, [live, poolIsLive, settings, shared, stocks, entries, reload]);
 
   return <RegistryContext value={value}>{children}</RegistryContext>;

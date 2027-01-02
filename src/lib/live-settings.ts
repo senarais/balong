@@ -4,7 +4,7 @@ import type { Mode } from "@/lib/mode";
 import type { LiveSettings } from "@/lib/read-pool";
 
 export function liveSettings(mode: Mode): LiveSettings | null {
-  if (mode.name !== "asli") return null;
+  if (mode.name !== "live") return null;
   const env = readLiveEnv();
   return {
     rpcUrl: env.NEXT_PUBLIC_RPC_URL!,

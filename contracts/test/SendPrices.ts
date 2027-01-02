@@ -12,7 +12,7 @@ import {
   tickerFromDescription,
   toAnswer,
   yahooSource,
-} from "../scripts/harga.js";
+} from "../scripts/prices.js";
 
 const DAY = 24 * 60 * 60;
 
@@ -70,10 +70,10 @@ describe("price sender helpers", () => {
       seen = { url, headers: init?.headers as Record<string, string> };
       return new Response(JSON.stringify({ c: 431.5 }));
     }) as typeof fetch;
-    assert.equal(await finnhubSource("kunci-palsu", fake)("TSLA"), 431.5);
+    assert.equal(await finnhubSource("fake-key", fake)("TSLA"), 431.5);
     assert.ok(seen);
-    assert.ok(!seen.url.includes("kunci-palsu"));
-    assert.equal(seen.headers["X-Finnhub-Token"], "kunci-palsu");
+    assert.ok(!seen.url.includes("fake-key"));
+    assert.equal(seen.headers["X-Finnhub-Token"], "fake-key");
     const zero = (async () => new Response(JSON.stringify({ c: 0 }))) as unknown as typeof fetch;
     await assert.rejects(finnhubSource("x", zero)("TSLA"), /no price/);
   });

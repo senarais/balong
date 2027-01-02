@@ -6,7 +6,7 @@ import { WalletButton } from "@/components/wallet-button";
 
 export function SiteHeader({ chainName }: { chainName: string }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-garis bg-kabut/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-mist/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-6 px-5">
         <Link href="/" aria-label="Balong home">
           <Logo />

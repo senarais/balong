@@ -36,9 +36,9 @@ async function settle() {
 
 function renderPage(initial: { symbol: string | null; buying: boolean }) {
   return render(
-    <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
+    <PoolProvider mode="demo" stocks={DEMO_STOCKS} live={null}>
       <RegistryProvider stocks={DEMO_STOCKS} settings={null}>
-        <SwapWorkspace stocks={DEMO_STOCKS} mode="contoh" initial={initial} />
+        <SwapWorkspace stocks={DEMO_STOCKS} mode="demo" initial={initial} />
       </RegistryProvider>
     </PoolProvider>,
   );

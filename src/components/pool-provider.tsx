@@ -81,7 +81,7 @@ export function PoolProvider({
   demoTickMs?: number;
   children: React.ReactNode;
 }) {
-  const isLive = mode === "asli" && live !== null;
+  const isLive = mode === "live" && live !== null;
   const [pool, setPool] = useState<PoolStatus>(() =>
     isLive ? { status: "loading" } : { status: "ready", state: demoState ?? demoPool(stocks) },
   );

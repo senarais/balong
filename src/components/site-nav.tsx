@@ -39,7 +39,7 @@ export function SiteNav({ placement }: { placement: "header" | "bottom" }) {
     >
       <ul
         className={cn(
-          "flex items-center gap-1 rounded-full border border-garis bg-permukaan/90 p-1 backdrop-blur",
+          "flex items-center gap-1 rounded-full border border-line bg-surface/90 p-1 backdrop-blur",
           bottom && "shadow-[0_12px_32px_-12px_rgb(14_43_39/0.35)]",
         )}
       >
@@ -53,8 +53,8 @@ export function SiteNav({ placement }: { placement: "header" | "bottom" }) {
                 aria-current={current ? "page" : undefined}
                 className={cn(
                   "relative flex h-9 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-colors",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lumut",
-                  current ? "text-lumut-tua" : "text-tinta-lembut hover:text-tinta",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss",
+                  current ? "text-moss-dark" : "text-ink-soft hover:text-ink",
                   bottom && "h-11 px-4",
                 )}
               >
@@ -62,7 +62,7 @@ export function SiteNav({ placement }: { placement: "header" | "bottom" }) {
                   <motion.span
                     layoutId={`nav-lamp-${placement}`}
                     transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-riak"
+                    className="absolute inset-0 rounded-full bg-foam"
                     aria-hidden="true"
                   >
                     <span className="absolute -top-1 left-1/2 h-1 w-7 -translate-x-1/2 rounded-full bg-koi">
