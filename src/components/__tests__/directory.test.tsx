@@ -171,6 +171,10 @@ describe("many issuers for one stock", () => {
     await waitFor(() => expect(screen.getByText(/checked against the official list/)).toBeTruthy());
     const apple = screen.getByRole("list", { name: "AAPL issuer tokens" });
     expect(within(apple).getByText("Look-alike")).toBeTruthy();
+    // Each token that can be swapped opens the swap page with it picked; a look-alike gets no link.
+    const nvidia = screen.getByRole("list", { name: "NVDA issuer tokens" });
+    expect(within(nvidia).getByRole("link", { name: "Swap NVDAx" }).getAttribute("href")).toBe("/swap?token=NVDAx&side=buy");
+    expect(within(apple).queryByRole("link", { name: "Swap AAPLx" })).toBeNull();
     expect(screen.getByText("xStocks's AAPLx is confirmed but not in the pool yet.")).toBeTruthy();
     expect(screen.getByText("Every issuer of NVDA can be swapped at one price.")).toBeTruthy();
     // AAPL has a gap, so it shows the gap instead of the all-clear line.

@@ -1,0 +1,281 @@
+/* Landing page only. Follows design-md/revolut/DESIGN.md from github.com/VoltAgent/awesome-design-md (MIT):
+   full black bands against full white ones, no shadows, no gradients, pill buttons, and colour only inside
+   the product (here: one colour per stock). Everything is scoped with :has([data-landing]), because a page's
+   CSS stays loaded after moving to another page; /swap and /history keep their own look. */
+@import "@fontsource-variable/inter/opsz.css";
+
+@property --panel {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #00a87e;
+}
+
+/* ---- tokens: dark by default ---- */
+body:has([data-landing]) {
+  --kabut: #000000;
+  --permukaan: #16181a;
+  --garis: rgb(255 255 255 / 0.14);
+  --tinta: #ffffff;
+  --tinta-lembut: rgb(255 255 255 / 0.72);
+  --lumut: #ffffff;
+  --lumut-tua: #ffffff;
+  --atas-lumut: #000000;
+  --riak: #2a2d30;
+  --koi: #ffffff;
+  --koi-muda: #16181a;
+  --koi-tua: #ffffff;
+  --dalam: #000000;
+  --dalam-teks: #ffffff;
+  --naik: #2fd3a6;
+  --turun: #ff6f83;
+  --kobalt: #494fdf;
+
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: auto;
+}
+
+/* ---- tokens: a white band, or a white card inside a dark one ---- */
+[data-landing] .terang {
+  --kabut: #f4f4f4;
+  --permukaan: #ffffff;
+  --garis: #e2e2e7;
+  --tinta: #191c1f;
+  --tinta-lembut: #505a63;
+  --lumut: #191c1f;
+  --lumut-tua: #191c1f;
+  --atas-lumut: #ffffff;
+  --riak: #e9e9ec;
+  --koi: #ec7e00;
+  --koi-muda: #fdebd6;
+  --koi-tua: #7a3e00;
+  --naik: #006400;
+  --turun: #b3182f;
+  color: var(--tinta);
+}
+
+/* Text on the filled button follows the band: black on white, white on near-black. */
+body:has([data-landing]) .bg-lumut:not(:disabled) {
+  color: var(--atas-lumut);
+}
+
+/* Body text is 400 or 600, never 500; big type is 500 and tight. */
+body:has([data-landing]) .font-medium {
+  font-weight: 600;
+}
+
+body:has([data-landing]) .max-w-\[1120px\] {
+  max-width: 1240px;
+}
+
+/* ---- type ---- */
+[data-landing] :is(.judul-raksasa, .judul-besar, .judul, .judul-kecil, .angka-besar) {
+  font-weight: 500;
+  text-wrap: balance;
+}
+[data-landing] .judul-raksasa {
+  font-size: clamp(44px, 13.8vw, 54px);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+}
+@media (min-width: 568px) {
+  [data-landing] .judul-raksasa {
+    font-size: clamp(54px, 9.5vw, 136px);
+  }
+}
+[data-landing] .judul-besar {
+  font-size: clamp(40px, 5.7vw, 80px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+[data-landing] .judul {
+  font-size: clamp(32px, 3.4vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+}
+[data-landing] .judul-kecil {
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+[data-landing] .teks {
+  font-size: 18px;
+  line-height: 1.5;
+  letter-spacing: -0.006em;
+  text-wrap: pretty;
+}
+
+/* ---- pill buttons ---- */
+[data-landing] .tombol {
+  display: inline-flex;
+  min-height: 48px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  padding: 0 28px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-landing] .tombol:active {
+  transform: scale(0.97);
+}
+[data-landing] .tombol-isi {
+  background: var(--lumut);
+  color: var(--atas-lumut);
+}
+[data-landing] .tombol-garis {
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
+  color: inherit;
+}
+[data-landing] .tombol-kecil {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+[data-landing] .tombol:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  [data-landing] .tombol-isi:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--lumut) 86%, var(--atas-lumut));
+  }
+  [data-landing] .tombol-garis:hover:not(:disabled) {
+    border-color: currentColor;
+  }
+}
+
+/* ---- hero ---- */
+[data-landing] .kolam {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  height: clamp(640px, calc(100svh - 97px), 1000px);
+}
+[data-landing] .kolam canvas,
+[data-landing] .kolam picture,
+[data-landing] .kolam img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-landing] .kolam img {
+  object-fit: cover;
+}
+
+@media (max-width: 480px) {
+  [data-landing] .tombol:not(.tombol-kecil) {
+    padding: 0 20px;
+  }
+}
+
+/* ---- swap panel ---- */
+[data-landing] .panel-saham {
+  background: var(--panel);
+  color: #000;
+  transition: --panel 420ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* The card inside the panel lies flat on it: no shadow, no second border. */
+[data-landing] .kartu-tukar > * {
+  box-shadow: none;
+}
+
+[data-landing] .kartu-tukar button.w-full {
+  border-radius: 9999px;
+}
+[data-landing] .bg-\[\#2775ca\] {
+  background: var(--kobalt);
+}
+
+/* ---- the one cobalt card ---- */
+[data-landing] .kartu-kobalt {
+  --tinta: #ffffff;
+  --tinta-lembut: rgb(255 255 255 / 0.86);
+  --garis: rgb(255 255 255 / 0.3);
+  --turun: #ffffff;
+  background: var(--kobalt);
+  color: #fff;
+}
+[data-landing] .label-pil {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 9999px;
+  padding: 4px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---- pool tank: USDC beside the stocks on wide screens, above them on phones ---- */
+[data-landing] .tangki {
+  display: flex;
+  height: 480px;
+  overflow: hidden;
+  border-radius: 28px;
+}
+[data-landing] .tangki-usdc {
+  display: flex;
+  width: var(--usdc);
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 32px;
+  transition: width 700ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-landing] .tangki-saham {
+  position: relative;
+  flex: 1;
+}
+[data-landing] .tangki-saham > li {
+  position: absolute;
+  left: var(--along);
+  top: var(--across);
+  width: var(--size);
+  height: var(--part);
+  padding: 0 0 2px 2px;
+  transition: all 700ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (max-width: 767px) {
+  [data-landing] .tangki {
+    height: auto;
+    flex-direction: column;
+    border-radius: 20px;
+  }
+  [data-landing] .tangki-usdc {
+    width: 100%;
+    height: 250px;
+    padding: 24px;
+  }
+  [data-landing] .tangki-saham {
+    height: 480px;
+    flex: none;
+  }
+  [data-landing] .tangki-saham > li {
+    left: var(--across);
+    top: var(--along);
+    width: var(--part);
+    height: var(--size);
+    padding: 2px 2px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-landing] .tombol,
+  [data-landing] .tangki-usdc,
+  [data-landing] .tangki-saham > li,
+  [data-landing] .panel-saham {
+    transition: none;
+  }
+}

@@ -6,13 +6,13 @@
 // - The sortable list follows the form of Kibo UI "Table" https://www.kibo-ui.com/components/table
 //   (column headers that sort, with up/down arrows). Its code needs TanStack Table and Jotai, so it
 //   is rebuilt here as a plain table instead of copied.
-import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon, ExternalLink, RotateCw, ShieldAlert } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon, ExternalLink, ShieldAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { usePool } from "@/components/pool-provider";
 import { useRegistry } from "@/components/registry-provider";
-import { TokenIcon } from "@/components/token-icon";
 import { Pill } from "@/components/ui/pill";
 import { Status, StatusIndicator, StatusLabel, type StatusTone } from "@/components/ui/status";
+import { stockColor } from "@/lib/stock-colors";
 import { STATE_ORDER, type DirectoryRow, type DirectoryState } from "@/lib/registry";
 import { cn } from "@/lib/utils";
 
@@ -62,38 +62,39 @@ export function StockDirectory() {
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
 
   return (
-    <section id="stocks" aria-labelledby="stocks-title" className="mx-auto max-w-[1120px] px-5 pt-24">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <section id="stocks" aria-labelledby="stocks-title" className="terang bg-white">
+      <div className="mx-auto max-w-[1240px] px-5 py-16 md:py-22">
+      <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h2 id="stocks-title" className="text-[26px] font-semibold tracking-tight">
-            The official list
+          <h2 id="stocks-title" className="judul-besar max-w-[13ch]">
+            No look-alikes get in
           </h2>
-          <p className="mt-2 max-w-[62ch] text-[15px] text-tinta-lembut">
-            Balong only trades tokenized stocks that their issuer has confirmed. Each token was checked on the
-            issuer&apos;s own page, and the pool offers it only when the contract address matches the list.
+          <p className="teks mt-6 max-w-[58ch] text-tinta-lembut">
+            Each token is checked against the issuer&apos;s own page. The pool offers it only when the contract address
+            matches this list.
           </p>
         </div>
         {registry.source === "contoh" ? (
-          <span className="rounded-full bg-koi-muda px-2.5 py-1 text-[12px] font-medium text-koi-tua">Sample list</span>
+          <span className="label-pil">Sample list</span>
         ) : (
-          <span className="rounded-full bg-riak px-2.5 py-1 text-[12px] font-medium text-lumut-tua">From Supabase</span>
+          <span className="label-pil">From Supabase</span>
         )}
       </div>
 
       {registry.listMissing && (
-        <p className="mt-4 rounded-[16px] bg-koi-muda px-4 py-3 text-[14px] text-koi-tua">
+        <p className="mt-8 rounded-[20px] bg-koi-muda p-5 text-[16px] text-koi-tua">
           The pool is live, but the list&apos;s settings are missing, so these are sample entries checked against a
           sample pool.
         </p>
       )}
 
       {registry.status === "loading" && (
-        <p role="status" className="mt-8 text-[15px] text-tinta-lembut">
+        <p role="status" className="teks mt-12 text-tinta-lembut">
           Reading the official list and the pool…
         </p>
       )}
       {registry.status === "error" && (
-        <div role="alert" className="mt-8 rounded-[16px] border border-turun/30 bg-turun/5 p-4 text-[14px]">
+        <div role="alert" className="mt-10 rounded-[20px] bg-kabut p-6 text-[16px]">
           <p className="font-semibold text-turun">Couldn&apos;t check the official list.</p>
           <p className="mt-1 text-tinta-lembut">{registry.message}</p>
           <p className="mt-1 text-tinta-lembut">Until it can be checked, nothing is offered for swapping.</p>
@@ -103,21 +104,21 @@ export function StockDirectory() {
               registry.reload();
               if (pool?.pool.status === "error") pool.reload();
             }}
-            className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-full border border-garis bg-permukaan px-3 py-1.5 font-medium hover:bg-riak/50"
+            className="tombol tombol-isi mt-5"
           >
-            <RotateCw className="size-3.5" aria-hidden="true" /> Try again
+            Try again
           </button>
         </div>
       )}
 
       {registry.status === "ready" && (
         <>
-          <p className="mt-6 text-[14px] text-tinta-lembut" aria-live="polite">
+          <p className="mt-10 text-[16px] text-tinta-lembut" aria-live="polite">
             <span className="font-semibold text-tinta">{count(["tradable"])} tradable</span>
-            {` · ${count(["paused", "not-in-pool"])} confirmed, not trading · ${count(["pending"])} being checked · ${count(["rejected"])} refused`}
+            {`, ${count(["paused", "not-in-pool"])} confirmed but not trading, ${count(["pending"])} being checked, ${count(["rejected"])} refused`}
           </p>
           {hidden > 0 && (
-            <p role="alert" className="mt-3 flex gap-2 rounded-[16px] bg-turun/8 px-4 py-3 text-[14px] text-turun">
+            <p role="alert" className="mt-4 flex gap-2 rounded-[20px] bg-turun/8 p-5 text-[16px] text-turun">
               <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {hidden === 1 ? "1 token in the pool is" : `${hidden} tokens in the pool are`} not confirmed by the list,
               so the swap card hides {hidden === 1 ? "it" : "them"}.
@@ -140,17 +141,17 @@ export function StockDirectory() {
             ))}
           </div>
 
-          <div className="mt-5 hidden overflow-hidden rounded-[24px] border border-garis bg-permukaan md:block">
-            <table className="w-full text-left text-[14px]">
+          <div className="mt-8 hidden md:block">
+            <table className="w-full text-left text-[16px]">
               <caption className="sr-only">Official tokenized stocks and whether Balong trades them</caption>
-              <thead className="border-b border-garis bg-kabut/60 text-[13px] text-tinta-lembut">
+              <thead className="border-b-2 border-tinta text-[14px] text-tinta-lembut">
                 <tr>
                   <SortHeader label="Token" k="token" sort={sort} onSort={toggleSort} />
                   <SortHeader label="Issuer" k="issuer" sort={sort} onSort={toggleSort} />
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className="px-4 py-3 font-semibold">
                     Contract
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className="px-4 py-3 font-semibold">
                     Checked on
                   </th>
                   <SortHeader label="Status" k="status" sort={sort} onSort={toggleSort} />
@@ -158,18 +159,18 @@ export function StockDirectory() {
               </thead>
               <tbody>
                 {shown.map((row) => (
-                  <tr key={row.key} className="border-b border-garis/70 last:border-0">
-                    <td className="px-4 py-3">
+                  <tr key={row.key} className="border-b border-garis">
+                    <td className="py-4 pr-4">
                       <TokenCell row={row} />
                     </td>
-                    <td className="px-4 py-3">{row.issuer}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-4">{row.issuer}</td>
+                    <td className="px-4 py-4">
                       <Address value={row.address} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-4">
                       <Source row={row} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-4">
                       <StateBadge state={row.state} />
                     </td>
                   </tr>
@@ -178,9 +179,9 @@ export function StockDirectory() {
             </table>
           </div>
 
-          <ul className="mt-5 space-y-3 md:hidden" aria-label="Official tokenized stocks">
+          <ul className="mt-6 border-t-2 border-tinta md:hidden" aria-label="Official tokenized stocks">
             {shown.map((row) => (
-              <li key={row.key} className="rounded-[20px] border border-garis bg-permukaan p-4">
+              <li key={row.key} className="border-b border-garis py-5">
                 <div className="flex items-start justify-between gap-3">
                   <TokenCell row={row} />
                   <StateBadge state={row.state} />
@@ -202,6 +203,7 @@ export function StockDirectory() {
           </ul>
         </>
       )}
+      </div>
     </section>
   );
 }
@@ -210,7 +212,7 @@ function SortHeader({ label, k, sort, onSort }: { label: string; k: SortKey; sor
   const active = sort.key === k;
   const Icon = !active ? ChevronsUpDownIcon : sort.dir === "asc" ? ArrowUpIcon : ArrowDownIcon;
   return (
-    <th scope="col" aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className="px-2 py-1.5 font-medium">
+    <th scope="col" aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className="px-2 py-1.5 font-semibold first:pl-0 [&:first-child>button]:-ml-2">
       <button
         type="button"
         onClick={() => onSort(k)}
@@ -226,11 +228,15 @@ function SortHeader({ label, k, sort, onSort }: { label: string; k: SortKey; sor
 function TokenCell({ row }: { row: DirectoryRow }) {
   return (
     <div className="flex items-center gap-3">
-      <TokenIcon symbol={row.ticker} className="size-9" />
+      <span
+        aria-hidden="true"
+        className="size-9 shrink-0 rounded-full"
+        style={{ background: row.state === "tradable" ? stockColor(row.ticker) : "var(--riak)" }}
+      />
       <div>
-        <p className="font-semibold">{row.symbol}</p>
+        <p className="judul-kecil">{row.symbol}</p>
         <p className="text-[13px] text-tinta-lembut">
-          {row.company} · {row.ticker}
+          {row.company}, {row.ticker}
         </p>
       </div>
     </div>
@@ -240,7 +246,7 @@ function TokenCell({ row }: { row: DirectoryRow }) {
 function Address({ value }: { value: string | null }) {
   if (!value) return <span className="text-tinta-lembut">Not set yet</span>;
   return (
-    <code title={value} className="angka rounded-[8px] bg-kabut px-1.5 py-0.5 text-[13px]">
+    <code title={value} className="angka text-[14px]">
       <span aria-hidden="true">{shortAddress(value)}</span>
       <span className="sr-only">{value}</span>
     </code>
@@ -257,7 +263,7 @@ function Source({ row }: { row: DirectoryRow }) {
           href={sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 font-medium text-lumut hover:underline"
+          className="inline-flex items-center gap-1 font-semibold text-[15px] underline decoration-garis decoration-2 underline-offset-4 hover:decoration-tinta"
         >
           {sourceLabel}
           <ExternalLink className="size-3" aria-hidden="true" />
@@ -266,8 +272,8 @@ function Source({ row }: { row: DirectoryRow }) {
       ) : (
         <span>{sourceLabel}</span>
       )}
-      <span className="angka block text-[12px] text-tinta-lembut">{checkedOn || "Not checked yet"}</span>
-      {note && <span className="block text-[12px] text-tinta-lembut">{note}</span>}
+      <span className="angka mt-1 block text-[13px] text-tinta-lembut">{checkedOn || "Not checked yet"}</span>
+      {note && <span className="block max-w-[44ch] text-[13px] text-tinta-lembut">{note}</span>}
     </span>
   );
 }

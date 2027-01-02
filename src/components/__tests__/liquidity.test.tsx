@@ -9,7 +9,6 @@ import { demoPool } from "@/lib/pool";
 
 const readPool = vi.fn();
 vi.mock("@/lib/read-pool", () => ({ readPool: (...args: unknown[]) => readPool(...args) }));
-const symbols = DEMO_STOCKS.flatMap((s) => s.tokens.map((t) => t.symbol));
 
 beforeAll(() => {
   class Observer {
@@ -40,7 +39,7 @@ describe("add and withdraw liquidity (demo mode)", () => {
     vi.useFakeTimers();
     render(
       <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
-        <PoolSection symbols={symbols} />
+        <PoolSection />
         <LiquiditySection />
       </PoolProvider>,
     );
