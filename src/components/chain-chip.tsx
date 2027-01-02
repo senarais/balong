@@ -10,10 +10,11 @@ export function ChainChip({ name, className }: { name: string; className?: strin
         className,
       )}
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6">
-        <circle cx="12" cy="12" r="12" fill="#627eea" />
-        <path d="M12 4l-5 8.2 5 3 5-3L12 4zm0 12.2l-5-3L12 20l5-6.8-5 3z" fill="#fff" />
-      </svg>
+      <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-white ring-1 ring-line">
+        {/* Ethereum's own diamond (public/logos/SOURCES.md); Sepolia is Ethereum's test network. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logos/chains/ethereum.svg" alt="" width={14} height={14} className="h-3.5 w-auto" />
+      </span>
       {name}
     </span>
   );

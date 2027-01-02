@@ -11,21 +11,26 @@ import { useEffect, useRef } from "react";
 import { useWallet } from "@/components/wallet-provider";
 import { cn } from "@/lib/utils";
 
-function WalletIcon({ id }: { id: string }) {
-  if (id === "demo") {
+function WalletIcon({ id, name }: { id: string; name: string }) {
+  if (id === "demo" || !/metamask/i.test(name)) {
     return (
-      <span aria-hidden="true" className="grid size-10 place-items-center rounded-[12px] bg-koi-light text-koi-dark">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "grid size-10 place-items-center rounded-[12px]",
+          id === "demo" ? "bg-koi-light text-koi-dark" : "bg-foam text-moss-dark",
+        )}
+      >
         <Wallet className="size-5" />
       </span>
     );
   }
-  // A plain fox-orange mark for browser wallets (not MetaMask's logo).
+  // MetaMask's own fox (public/logos/SOURCES.md), only when the option names MetaMask; any other
+  // browser wallet keeps the plain wallet mark above so it never looks like MetaMask.
   return (
     <span aria-hidden="true" className="grid size-10 place-items-center rounded-[12px] bg-[#fdecdc]">
-      <svg viewBox="0 0 24 24" className="size-6">
-        <path d="M4 5l6 4.5L8.6 6 4 5zm16 0l-6 4.5L15.4 6 20 5zM5 15l2.4 4 4.1-1.2V14L5 15zm14 0l-2.4 4-4.1-1.2V14L19 15z" fill="#e2761b" />
-        <path d="M8 10.5l1.2 3.3h5.6l1.2-3.3L12 12.2l-4-1.7z" fill="#f6851b" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logos/wallets/metamask-fox.svg" alt="" width={26} height={26} className="size-6.5" />
     </span>
   );
 }
@@ -110,7 +115,7 @@ export function ConnectWalletModal() {
                         : "cursor-not-allowed opacity-60",
                     )}
                   >
-                    <WalletIcon id={o.id} />
+                    <WalletIcon id={o.id} name={o.name} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{o.name}</span>
                       <span className="block text-[13px] text-ink-soft">{connecting && o.available ? "Connecting…" : o.detail}</span>
