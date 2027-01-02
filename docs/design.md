@@ -25,8 +25,18 @@ what was taken from each are recorded below as each page lands.
   app.uniswap.org/explore (a row of figures split by thin lines, a plain token table).
   robinhood.com and kraken.com were wanted as references but could not be opened.
 
-The sections after this one describe the original (pre-redesign) system, which the History page and the
-shared parts still use until their redesign.
+### History page (Jan 3, 2027)
+
+- Black band: "Your history" as a large heading, the wallet and where the list comes from as pill labels,
+  then the four totals (swaps, swapped, fees, pool moves) as big figures split by thin lines.
+- White band: pill filters with counts, then each day as a heading over a thick rule, and each trade as
+  a plain row with a thin line under it that opens to show the details. Empty, error and "connect a
+  wallet" states are one flat grey panel with a pill button.
+- References, looked at only: app.uniswap.org/explore/transactions (one plain row per trade) and
+  app.uniswap.org/explore (the row of figures).
+
+The sections after this one describe the original (pre-redesign) system, which the shared parts
+(menu, wallet window, footer) still use until their redesign.
 
 ## Big idea (original)
 "Balong" means fish pond in Sundanese. The product is one shared liquidity pool where many tokenized
