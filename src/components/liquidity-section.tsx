@@ -7,7 +7,8 @@
 // - Asset to add: form of Kibo UI "Choicebox" (MIT) https://www.kibo-ui.com/components/choicebox
 //   (card-style radios, native inputs, as in the swap card's issuer picker).
 // - Withdraw presets (25%, 50%, 75%, All): Kibo UI "Pill" (MIT), reused.
-// - Your position: Magic UI "Magic Card" (MIT) with Magic UI "Number Ticker" (MIT) for its value.
+// - Your position: the one cobalt card of the landing (the colour of the shared USDC in the pool above), with
+//   Magic UI "Number Ticker" (MIT) for its value.
 // - Your activity: Magic UI "Animated List" (MIT), newest on top.
 // - Beam while a deposit or withdrawal runs: Magic UI "Border Beam" (MIT), reused.
 // Demo mode books everything into the shared sample pool and wallet. Live mode (feature 7) sends
@@ -18,7 +19,6 @@ import { usePool } from "@/components/pool-provider";
 import { TokenIcon } from "@/components/token-icon";
 import { AnimatedList } from "@/components/ui/animated-list";
 import { BorderBeam } from "@/components/ui/border-beam";
-import { MagicCard } from "@/components/ui/magic-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { Pill } from "@/components/ui/pill";
 import { useWallet } from "@/components/wallet-provider";
@@ -72,27 +72,22 @@ export function LiquiditySection() {
   const state = shared.pool.status === "ready" ? shared.pool.state : null;
   const log = (text: string, detail: string) => setActivity((a) => [...a, { id: a.length + 1, text, detail }]);
   return (
-    <section id="liquidity" aria-labelledby="liquidity-title" className="mx-auto max-w-[1120px] px-5 pt-24">
-      <div className="grid items-start gap-10 md:grid-cols-[1fr_440px]">
-        <div>
-          <h2 id="liquidity-title" className="text-[26px] font-semibold tracking-tight">
-            Add liquidity, share the fees
-          </h2>
-          <p className="mt-2 max-w-[48ch] text-[15px] text-tinta-lembut">
-            Put USDC or any listed stock token into the one shared pool and get pool shares ({SHARE_SYMBOL}). Every swap fee
-            stays in the pool, so each share is worth a little more after every swap.
-          </p>
-          <ul className="mt-6 space-y-3 text-[15px]">
-            <li className="flex gap-3">
-              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-koi" />
-              Adding is priced on the whole pool at the feed prices and pays the same 0.3% as a swap, which stays in the pool.
-            </li>
-            <li className="flex gap-3">
-              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-koi" />
-              Withdrawing pays your part of every token the pool holds. It needs no price, so it works even when a price is too old
-              or the pool is paused.
-            </li>
-          </ul>
+    <section id="liquidity" aria-labelledby="liquidity-title" className="bg-black text-white">
+      <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-16 md:py-22 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-16">
+        <div className="flex flex-col gap-10">
+          <div>
+            <h2 id="liquidity-title" className="judul-besar max-w-[12ch]">
+              Fill the pool, share the fees
+            </h2>
+            <p className="teks mt-6 max-w-[54ch] text-tinta-lembut">
+              Put in USDC or any listed stock token and get pool shares ({SHARE_SYMBOL}). Adding pays the same 0.3% as a
+              swap. Every fee stays in the pool, so each share is worth a little more after every swap.
+            </p>
+            <p className="teks mt-4 max-w-[54ch] text-tinta-lembut">
+              Withdrawing pays your part of every token the pool holds. It needs no price, so it works even when a price is
+              too old or the pool is paused.
+            </p>
+          </div>
           <Position state={state} activity={activity} />
         </div>
         <LiquidityCard state={state} log={log} />
@@ -117,27 +112,27 @@ function Position({ state, activity }: { state: PoolState | null; activity: Acti
   const pct = state ? shareOfPool(shares, state.totalShares) : 0;
   const valueNumber = value === null ? null : toNumber(value, state?.usdcDecimals ?? USDC_DECIMALS);
   return (
-    <MagicCard className="mt-8 rounded-[24px] p-6">
+    <div className="kartu-kobalt mt-auto rounded-[20px] p-6 md:rounded-[28px] md:p-8">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[17px] font-semibold">Your position</h3>
+        <h3 className="judul-kecil">Your position</h3>
         {wallet ? (
           live ? (
-            <span className="rounded-full bg-riak px-2.5 py-1 text-[12px] font-medium text-lumut-tua">Your wallet</span>
+            <span className="label-pil">Your wallet</span>
           ) : (
-            <span className="rounded-full bg-koi-muda px-2.5 py-1 text-[12px] font-medium text-koi-tua">Sample wallet</span>
+            <span className="label-pil">Sample wallet</span>
           )
         ) : (
-          <span className="rounded-full bg-riak px-2.5 py-1 text-[12px] font-medium text-lumut-tua">Needs a wallet</span>
+          <span className="label-pil">Needs a wallet</span>
         )}
       </div>
       {!state ? (
         <p className="mt-4 text-[15px] text-tinta-lembut">The pool isn&apos;t read yet.</p>
       ) : (
         <>
-          <dl className="mt-5 grid grid-cols-2 gap-4">
-            <div>
-              <dt className="text-[13px] text-tinta-lembut">Worth now</dt>
-              <dd className="angka text-[26px] font-semibold whitespace-nowrap">
+          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3">
+            <div className="col-span-full">
+              <dt className="text-[14px] text-tinta-lembut">Worth now</dt>
+              <dd className="angka angka-besar mt-1 text-[clamp(56px,6.4vw,88px)] leading-none tracking-[-0.05em] whitespace-nowrap">
                 {!wallet ? (
                   "-"
                 ) : valueNumber === null ? (
@@ -150,26 +145,26 @@ function Position({ state, activity }: { state: PoolState | null; activity: Acti
               </dd>
             </div>
             <div>
-              <dt className="text-[13px] text-tinta-lembut">Your pool shares</dt>
-              <dd className="angka text-[17px] font-medium">
+              <dt className="text-[14px] text-tinta-lembut">Your pool shares</dt>
+              <dd className="angka mt-1 text-[18px] font-semibold">
                 {wallet ? `${formatAmount(shares, SHARE_DECIMALS, 4)} ${SHARE_SYMBOL}` : "-"}
                 {wallet && shares > 0n && <span className="block text-[13px] text-tinta-lembut">{pct.toFixed(4)}% of the pool</span>}
               </dd>
             </div>
             <div>
-              <dt className="text-[13px] text-tinta-lembut">One share is worth</dt>
-              <dd className="angka text-[15px] font-medium">{price === null ? "no price" : `$${price.toFixed(6)}`}</dd>
+              <dt className="text-[14px] text-tinta-lembut">One share is worth</dt>
+              <dd className="angka mt-1 text-[18px] font-semibold">{price === null ? "no price" : `$${price.toFixed(6)}`}</dd>
             </div>
             <div>
-              <dt className="text-[13px] text-tinta-lembut">Shares that exist</dt>
-              <dd className="angka text-[15px] font-medium">{formatAmount(state.totalShares, SHARE_DECIMALS, 2)}</dd>
+              <dt className="text-[14px] text-tinta-lembut">Shares that exist</dt>
+              <dd className="angka mt-1 text-[18px] font-semibold">{formatAmount(state.totalShares, SHARE_DECIMALS, 2)}</dd>
             </div>
           </dl>
           {!wallet && (
-            <p className="mt-4 text-[13px] text-tinta-lembut">
+            <p className="mt-6 text-[14px] text-tinta-lembut">
               Your own shares show here once you connect a wallet.
               {connected && connected.status !== "connected" && (
-                <button type="button" onClick={connected.openPicker} className="ml-1 cursor-pointer font-medium text-lumut hover:underline">
+                <button type="button" onClick={connected.openPicker} className="ml-1 cursor-pointer font-semibold text-white underline underline-offset-4">
                   Connect wallet
                 </button>
               )}
@@ -179,10 +174,10 @@ function Position({ state, activity }: { state: PoolState | null; activity: Acti
       )}
       {activity.length > 0 && (
         <div className="mt-6 border-t border-garis pt-4">
-          <h4 className="text-[13px] text-tinta-lembut">Your activity (this visit)</h4>
+          <h4 className="text-[14px] text-tinta-lembut">Your activity (this visit)</h4>
           <AnimatedList delay={300} aria-label="Your liquidity activity" className="mt-3 items-stretch">
             {activity.map((a) => (
-              <div key={a.id} className="rounded-[14px] border border-garis bg-permukaan p-3 text-[13px]">
+              <div key={a.id} className="rounded-[12px] border border-garis p-3 text-[14px]">
                 <p className="font-medium text-tinta">{a.text}</p>
                 <p className="angka text-tinta-lembut">{a.detail}</p>
               </div>
@@ -190,7 +185,7 @@ function Position({ state, activity }: { state: PoolState | null; activity: Acti
           </AnimatedList>
         </div>
       )}
-    </MagicCard>
+    </div>
   );
 }
 
@@ -202,10 +197,10 @@ function LiquidityCard({ state, log }: { state: PoolState | null; log: (text: st
   const wallet = useWallet();
   if (!shared) return null;
   return (
-    <div className="relative w-full max-w-[440px] overflow-hidden rounded-[24px] border border-garis bg-permukaan p-3 shadow-[0_12px_40px_-12px_rgb(14_43_39/0.18)]">
+    <div className="terang relative w-full self-start overflow-hidden rounded-[20px] bg-white p-4 md:rounded-[28px] md:p-5 lg:sticky lg:top-24">
       {busy && <BorderBeam size={90} duration={2.4} borderWidth={2} />}
       <div className="flex items-center justify-between gap-3 px-2 pt-1 pb-3">
-        <h3 className="text-[17px] font-semibold">Liquidity</h3>
+        <h3 className="judul-kecil">Liquidity</h3>
         <div role="tablist" aria-label="Add or withdraw" className="flex gap-1.5">
           {(["add", "withdraw"] as const).map((t) => (
             <Pill
@@ -220,7 +215,7 @@ function LiquidityCard({ state, log }: { state: PoolState | null; log: (text: st
                 setTab(t);
                 setReceipt(null);
               }}
-              className="h-8 text-[13px]"
+              className="h-10 px-4 text-[14px]"
             >
               {t === "add" ? "Add" : "Withdraw"}
             </Pill>
@@ -442,7 +437,7 @@ function AddPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
         type="button"
         onClick={add}
         disabled={!(gate.action && !problem) && (Boolean(problem) || busy)}
-        className="mt-4 h-[52px] w-full cursor-pointer rounded-[14px] bg-lumut text-[17px] font-semibold text-white transition hover:bg-lumut-tua disabled:cursor-not-allowed disabled:bg-riak disabled:text-tinta-lembut"
+        className="mt-4 h-14 w-full cursor-pointer rounded-full bg-lumut text-[17px] font-semibold text-white transition hover:bg-lumut-tua disabled:cursor-not-allowed disabled:bg-riak disabled:text-tinta-lembut"
       >
         {busy ? "Adding…" : (problem ?? gate.action?.label ?? (shared.mode === "contoh" ? "Add liquidity (demo)" : "Add liquidity"))}
       </button>
@@ -568,7 +563,7 @@ function WithdrawPanel({ state, busy, setBusy, setReceipt, log }: PanelProps) {
         type="button"
         onClick={withdraw}
         disabled={!(gate.action && !problem) && (Boolean(problem) || busy)}
-        className="mt-4 h-[52px] w-full cursor-pointer rounded-[14px] bg-lumut text-[17px] font-semibold text-white transition hover:bg-lumut-tua disabled:cursor-not-allowed disabled:bg-riak disabled:text-tinta-lembut"
+        className="mt-4 h-14 w-full cursor-pointer rounded-full bg-lumut text-[17px] font-semibold text-white transition hover:bg-lumut-tua disabled:cursor-not-allowed disabled:bg-riak disabled:text-tinta-lembut"
       >
         {busy ? "Withdrawing…" : (problem ?? gate.action?.label ?? (shared.mode === "contoh" ? "Withdraw (demo)" : "Withdraw"))}
       </button>

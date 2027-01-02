@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { PoolProvider } from "@/components/pool-provider";
 import { PriceBoard } from "@/components/price-board";
-import { PriceRibbon } from "@/components/price-ribbon";
 import { SwapCard } from "@/components/swap-card";
 import { DEMO_STOCKS } from "@/lib/demo-data";
 import { demoPool } from "@/lib/pool";
@@ -121,18 +120,6 @@ describe("latest prices, demo mode", () => {
     await settle();
     expect(within(nvda).getByText("Fresh")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Swap (demo)" })).toBeTruthy();
-  });
-
-  it("the price strip reads the same feed prices", async () => {
-    vi.useFakeTimers();
-    render(
-      <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
-        <PriceRibbon stocks={DEMO_STOCKS} />
-      </PoolProvider>,
-    );
-    const strip = screen.getByRole("region", { name: "Price strip" });
-    expect(within(strip).getAllByText("$182.40").length).toBeGreaterThan(0);
-    expect(within(strip).getAllByText("NVDAx").length).toBeGreaterThan(0);
   });
 });
 

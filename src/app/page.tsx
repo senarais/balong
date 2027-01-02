@@ -1,120 +1,34 @@
-import Link from "next/link";
+import "./landing.css";
+import { Closing } from "@/components/landing/closing";
+import { Hero } from "@/components/landing/hero";
+import { SwapShowcase } from "@/components/landing/swap-showcase";
 import { IssuerCompare } from "@/components/issuer-compare";
 import { LiquiditySection } from "@/components/liquidity-section";
 import { PoolSection } from "@/components/pool-section";
 import { PriceBoard } from "@/components/price-board";
-import { PriceRibbon } from "@/components/price-ribbon";
 import { RegistryProvider } from "@/components/registry-provider";
 import { StockDirectory } from "@/components/stock-directory";
-import { SwapCard } from "@/components/swap-card";
-import { NumberTicker } from "@/components/ui/number-ticker";
-import { OrbitingCircles } from "@/components/ui/orbiting-circles";
-import { Ripple } from "@/components/ui/ripple";
-import { TokenIcon } from "@/components/token-icon";
 import { DEMO_STOCKS } from "@/lib/demo-data";
 import { getMode } from "@/lib/get-mode";
 import { liveSettings } from "@/lib/live-settings";
 import { registrySettings } from "@/lib/registry-settings";
 
-const tokenRows = DEMO_STOCKS.flatMap((stock) => stock.tokens.map((token) => ({ ...token })));
-
 export default async function Home() {
   const mode = await getMode();
-  const issuers = new Set(tokenRows.map((t) => t.issuer)).size;
-  const live = liveSettings(mode);
   // The official list is read from Supabase only in live mode, when both of its settings exist.
-  const registry = registrySettings(live);
+  const registry = registrySettings(liveSettings(mode));
   return (
-    <>
-      <section className="relative overflow-hidden bg-dalam text-dalam-teks">
-        <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 py-16 md:grid-cols-[1.1fr_1fr] md:py-24">
-          <div className="relative z-10">
-            <h1 className="text-[36px] leading-[1.08] font-semibold tracking-tight md:text-[52px]">
-              One pool for every tokenized stock.
-            </h1>
-            <p className="mt-5 max-w-[34ch] text-[17px] leading-relaxed text-dalam-teks/75">
-              Swap USDC with official tokenized stocks from Ondo and xStocks. One shared pool, Chainlink
-              prices, a flat 0.3% fee.
-            </p>
-            <dl className="mt-10 flex gap-10">
-              <div>
-                <dt className="text-[13px] text-dalam-teks/60">Stocks</dt>
-                <dd className="text-[26px] font-semibold">
-                  <NumberTicker value={DEMO_STOCKS.length} className="text-dalam-teks" />
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[13px] text-dalam-teks/60">Issuers</dt>
-                <dd className="text-[26px] font-semibold">
-                  <NumberTicker value={issuers} className="text-dalam-teks" />
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[13px] text-dalam-teks/60">Pool fee</dt>
-                <dd className="text-[26px] font-semibold">
-                  <NumberTicker value={0.3} decimalPlaces={1} className="text-dalam-teks" />%
-                </dd>
-              </div>
-            </dl>
-          </div>
-          <div className="relative mx-auto flex aspect-square w-full max-w-[420px] items-center justify-center">
-            <Ripple mainCircleSize={150} numCircles={6} className="mask-[radial-gradient(circle,white_35%,transparent_70%)]" />
-            <OrbitingCircles radius={150} iconSize={44} duration={28}>
-              {DEMO_STOCKS.slice(0, 3).map((s) => (
-                <TokenIcon key={s.ticker} symbol={s.ticker} className="size-11 text-[13px]" />
-              ))}
-            </OrbitingCircles>
-            <OrbitingCircles radius={92} iconSize={36} duration={20} reverse>
-              {tokenRows.slice(0, 3).map((t) => (
-                <TokenIcon key={t.symbol} symbol={t.symbol} className="size-9 text-[11px]" />
-              ))}
-            </OrbitingCircles>
-            <TokenIcon symbol="USDC" className="relative z-10 size-16 text-[15px] shadow-lg" />
-          </div>
-        </div>
-      </section>
-
-      <PriceRibbon stocks={DEMO_STOCKS} />
-
+    <div data-landing>
+      <Hero stocks={DEMO_STOCKS} />
       <RegistryProvider stocks={DEMO_STOCKS} settings={registry}>
-      <section id="swap" className="mx-auto grid max-w-[1120px] items-start gap-10 px-5 pt-16 md:grid-cols-[1fr_440px]">
-        <div className="md:pt-6">
-          <h2 className="text-[26px] font-semibold tracking-tight">Swap at the feed price</h2>
-          <p className="mt-2 max-w-[46ch] text-[15px] text-tinta-lembut">
-            The pool reads the stock&apos;s price from its Chainlink feed and swaps at that price. A flat 0.3% fee is
-            taken in USDC and stays in the pool.
-          </p>
-          <ul className="mt-6 space-y-3 text-[15px]">
-            <li className="flex gap-3">
-              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-koi" />
-              Prices older than the feed&apos;s limit are refused, so nobody swaps on a stale price.
-            </li>
-            <li className="flex gap-3">
-              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-koi" />
-              You set a minimum to receive and a deadline. If the price moves past it, the swap stops.
-            </li>
-            <li className="flex gap-3">
-              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-koi" />
-              Every issuer&apos;s token of the same stock uses the same price.
-            </li>
-          </ul>
-          <Link
-            href="/swap"
-            className="mt-7 inline-flex h-11 items-center gap-2 rounded-[14px] border border-garis bg-permukaan px-4 text-[15px] font-medium hover:border-lumut/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lumut"
-          >
-            Open the swap page, with charts
-          </Link>
-        </div>
-        <SwapCard stocks={DEMO_STOCKS} mode={mode.name} />
-      </section>
-
-      <PriceBoard stocks={DEMO_STOCKS} />
-      <PoolSection symbols={tokenRows.map((t) => t.symbol)} />
-      <LiquiditySection />
-      <StockDirectory />
-      <IssuerCompare stocks={DEMO_STOCKS} />
+        <SwapShowcase stocks={DEMO_STOCKS} mode={mode.name} />
+        <PriceBoard stocks={DEMO_STOCKS} />
+        <PoolSection />
+        <LiquiditySection />
+        <StockDirectory />
+        <IssuerCompare stocks={DEMO_STOCKS} />
       </RegistryProvider>
-
-    </>
+      <Closing mode={mode.name} />
+    </div>
   );
 }

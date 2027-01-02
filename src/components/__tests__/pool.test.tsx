@@ -10,7 +10,6 @@ import { demoPool } from "@/lib/pool";
 const readPool = vi.fn();
 vi.mock("@/lib/read-pool", () => ({ readPool: (...args: unknown[]) => readPool(...args) }));
 
-const symbols = DEMO_STOCKS.flatMap((s) => s.tokens.map((t) => t.symbol));
 
 beforeAll(() => {
   class Observer {
@@ -36,7 +35,7 @@ describe("one shared pool on the page", () => {
     render(
       <PoolProvider mode="contoh" stocks={DEMO_STOCKS} live={null}>
         <SwapCard stocks={DEMO_STOCKS} mode="contoh" />
-        <PoolSection symbols={symbols} />
+        <PoolSection />
       </PoolProvider>,
     );
     expect(screen.getByText("Sample reserves")).toBeTruthy();
@@ -73,7 +72,7 @@ describe("one shared pool on the page", () => {
     const live = { rpcUrl: "http://rpc.invalid", chainId: 11155111, pool: "0x0", usdc: "0x0" };
     render(
       <PoolProvider mode="asli" stocks={DEMO_STOCKS} live={live}>
-        <PoolSection symbols={symbols} />
+        <PoolSection />
       </PoolProvider>,
     );
     expect(screen.getByText("Reading the pool from the contract…")).toBeTruthy();
