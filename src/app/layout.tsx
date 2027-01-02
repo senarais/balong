@@ -4,6 +4,7 @@ import { PoolProvider } from "@/components/pool-provider";
 import { WalletProvider } from "@/components/wallet-provider";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SiteNav } from "@/components/site-nav";
 import { DEMO_STOCKS } from "@/lib/demo-data";
 import { getMode } from "@/lib/get-mode";
 import { liveSettings } from "@/lib/live-settings";
@@ -33,6 +34,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <SiteHeader chainName={chainName} />
             <main className="flex-1">{children}</main>
             <SiteFooter />
+            {/* On phones the page links float at the bottom (feature 8); the header has no room. */}
+            <SiteNav placement="bottom" />
           </WalletProvider>
         </PoolProvider>
       </body>
